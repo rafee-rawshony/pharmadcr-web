@@ -46,21 +46,21 @@ function ProgressBar({
   return (
     <div className="w-full min-w-[140px]">
       <div className="mb-1.5 flex items-center justify-between text-xs tabular-nums">
-        <span className="font-medium text-slate-200">
+        <span className="font-medium text-slate-700">
           {visited} / {assigned}
         </span>
         <span
           className={
-            isComplete ? 'font-semibold text-[#10B981]' : 'text-slate-400'
+            isComplete ? 'font-semibold text-emerald-700' : 'text-slate-500'
           }
         >
           {percent}%
         </span>
       </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-[#0B0F19]">
+      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
         <div
           className={`h-full rounded-full transition-all duration-300 ${
-            isComplete ? 'bg-[#10B981]' : 'bg-[#3B82F6]'
+            isComplete ? 'bg-emerald-600' : 'bg-blue-600'
           }`}
           style={{ width: `${percent}%` }}
         />
@@ -76,21 +76,22 @@ function DashboardSkeleton() {
         {Array.from({ length: 5 }).map((_, idx) => (
           <div
             key={idx}
-            className="h-28 rounded-xl border border-[#1F2937] bg-[#131A29] p-5"
+            className="h-28 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
           >
-            <div className="h-3.5 w-24 rounded bg-[#1F2937]" />
-            <div className="mt-4 h-7 w-16 rounded bg-[#1F2937]" />
+            <div className="h-3.5 w-24 rounded bg-slate-200" />
+            <div className="mt-4 h-7 w-16 rounded bg-slate-200" />
           </div>
         ))}
       </div>
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <div className="h-80 rounded-xl border border-[#1F2937] bg-[#131A29] p-5 xl:col-span-2" />
-        <div className="h-80 rounded-xl border border-[#1F2937] bg-[#131A29] p-5" />
+        <div className="h-80 rounded-xl border border-slate-200 bg-white p-5 shadow-sm xl:col-span-2" />
+        <div className="h-80 rounded-xl border border-slate-200 bg-white p-5 shadow-sm" />
       </div>
     </div>
   );
 }
 
+// Manager and Admin overview page displaying daily field metrics
 export default function DashboardOverviewPage() {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const [data, setData] = useState<ManagerDashboardData | null>(null);
@@ -134,36 +135,36 @@ export default function DashboardOverviewPage() {
       label: 'Total MPOs',
       value: summary?.total_mpos ?? 0,
       icon: Users,
-      accentClass: 'text-[#3B82F6]',
-      iconBgClass: 'border-[#3B82F6]/30 bg-[#3B82F6]/10',
+      accentClass: 'text-blue-600',
+      iconBgClass: 'border-blue-200 bg-blue-50',
     },
     {
       label: "Today's Visits",
       value: summary?.todays_visits ?? 0,
       icon: ClipboardCheck,
-      accentClass: 'text-[#10B981]',
-      iconBgClass: 'border-[#10B981]/30 bg-[#10B981]/10',
+      accentClass: 'text-emerald-600',
+      iconBgClass: 'border-emerald-200 bg-emerald-50',
     },
     {
       label: "Today's Prescriptions",
       value: summary?.todays_prescriptions ?? 0,
       icon: FileText,
-      accentClass: 'text-[#3B82F6]',
-      iconBgClass: 'border-[#3B82F6]/30 bg-[#3B82F6]/10',
+      accentClass: 'text-blue-600',
+      iconBgClass: 'border-blue-200 bg-blue-50',
     },
     {
       label: 'Pending Doctor Approvals',
       value: summary?.pending_doctor_approvals ?? 0,
       icon: UserCheck,
-      accentClass: 'text-[#F59E0B]',
-      iconBgClass: 'border-[#F59E0B]/30 bg-[#F59E0B]/10',
+      accentClass: 'text-amber-600',
+      iconBgClass: 'border-amber-200 bg-amber-50',
     },
     {
       label: 'Pending Tasks',
       value: summary?.pending_tasks ?? 0,
       icon: ListTodo,
-      accentClass: 'text-[#F59E0B]',
-      iconBgClass: 'border-[#F59E0B]/30 bg-[#F59E0B]/10',
+      accentClass: 'text-amber-600',
+      iconBgClass: 'border-amber-200 bg-amber-50',
     },
   ];
 
@@ -180,23 +181,23 @@ export default function DashboardOverviewPage() {
       {loading && !data ? (
         <DashboardSkeleton />
       ) : error && !data ? (
-        <div className="rounded-xl border border-[#EF4444]/30 bg-[#131A29] p-6">
+        <div className="rounded-xl border border-red-200 bg-white p-6 shadow-sm">
           <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#EF4444]/30 bg-[#EF4444]/10 text-[#EF4444]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600">
                 <AlertTriangle className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="text-sm font-semibold text-white">
+                <h2 className="text-sm font-semibold text-slate-900">
                   Unable to load dashboard data
                 </h2>
-                <p className="mt-1 text-sm text-slate-400">{error}</p>
+                <p className="mt-1 text-sm text-slate-600">{error}</p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => void fetchDashboard(false)}
-              className="inline-flex h-9 shrink-0 items-center rounded-lg bg-[#3B82F6] px-4 text-sm font-medium text-white transition-colors hover:bg-blue-600"
+              className="inline-flex h-9 shrink-0 items-center rounded-lg bg-blue-600 px-4 text-sm font-medium text-white transition-colors hover:bg-blue-700"
             >
               Retry
             </button>
@@ -205,15 +206,15 @@ export default function DashboardOverviewPage() {
       ) : (
         <div className="space-y-6">
           {error && (
-            <div className="flex items-center justify-between gap-3 rounded-lg border border-[#EF4444]/40 bg-[#EF4444]/10 px-4 py-3 text-sm text-[#FCA5A5]">
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
               <div className="flex items-center gap-2.5">
-                <AlertTriangle className="h-4 w-4 shrink-0 text-[#EF4444]" />
+                <AlertTriangle className="h-4 w-4 shrink-0 text-red-600" />
                 <span>{error}</span>
               </div>
               <button
                 type="button"
                 onClick={() => void fetchDashboard(true)}
-                className="text-xs font-semibold text-white underline underline-offset-2"
+                className="text-xs font-semibold text-red-800 underline underline-offset-2"
               >
                 Retry
               </button>
@@ -228,10 +229,10 @@ export default function DashboardOverviewPage() {
                 return (
                   <div
                     key={card.label}
-                    className="rounded-xl border border-[#1F2937] bg-[#131A29] p-5 transition-colors hover:border-slate-700"
+                    className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-colors hover:border-slate-300"
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
+                      <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
                         {card.label}
                       </p>
                       <div
@@ -240,7 +241,7 @@ export default function DashboardOverviewPage() {
                         <Icon className="h-4 w-4" />
                       </div>
                     </div>
-                    <p className="mt-3 text-2xl font-semibold tracking-tight text-white tabular-nums">
+                    <p className="mt-3 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
                       {card.value.toLocaleString()}
                     </p>
                   </div>
@@ -252,25 +253,25 @@ export default function DashboardOverviewPage() {
           {/* Main Grid: Team MPO Chamber Progress + Pending Doctor Requests */}
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
             {/* Team MPO Chamber Progress */}
-            <section className="rounded-xl border border-[#1F2937] bg-[#131A29] xl:col-span-2">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1F2937] px-5 py-4">
+            <section className="rounded-xl border border-slate-200 bg-white shadow-sm xl:col-span-2">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
                 <div>
-                  <h2 className="text-base font-semibold text-white">
+                  <h2 className="text-base font-semibold text-slate-900">
                     Team MPO Chamber Progress
                   </h2>
-                  <p className="mt-0.5 text-xs text-slate-400">
+                  <p className="mt-0.5 text-xs text-slate-500">
                     Daily visited vs. assigned chambers and prescription capture
                   </p>
                 </div>
-                <span className="rounded-md border border-[#1F2937] bg-[#0B0F19] px-2.5 py-1 text-xs font-medium text-slate-300 tabular-nums">
+                <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 tabular-nums">
                   {mpoProgress.length} Active MPO{mpoProgress.length === 1 ? '' : 's'}
                 </span>
               </div>
 
               {mpoProgress.length === 0 ? (
                 <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-                  <Users className="h-8 w-8 text-slate-600" />
-                  <p className="mt-3 text-sm font-medium text-slate-300">
+                  <Users className="h-8 w-8 text-slate-400" />
+                  <p className="mt-3 text-sm font-medium text-slate-700">
                     No MPO progress records available
                   </p>
                   <p className="mt-1 text-xs text-slate-500">
@@ -283,7 +284,7 @@ export default function DashboardOverviewPage() {
                   <div className="hidden overflow-x-auto md:block">
                     <table className="w-full border-collapse text-left text-sm">
                       <thead>
-                        <tr className="border-b border-[#1F2937] bg-[#0B0F19]/40 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                        <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                           <th className="px-5 py-3">MPO</th>
                           <th className="px-4 py-3">Territory</th>
                           <th className="px-4 py-3">Visited / Assigned Chambers</th>
@@ -292,21 +293,21 @@ export default function DashboardOverviewPage() {
                           <th className="px-5 py-3 text-right">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#1F2937]">
+                      <tbody className="divide-y divide-slate-200">
                         {mpoProgress.map((mpo) => (
                           <tr
                             key={String(mpo.mpo_id)}
-                            className="transition-colors hover:bg-[#0B0F19]/40"
+                            className="transition-colors hover:bg-slate-50/80"
                           >
                             <td className="px-5 py-3.5">
-                              <p className="font-medium text-white">{mpo.full_name}</p>
+                              <p className="font-medium text-slate-900">{mpo.full_name}</p>
                               {mpo.username && (
-                                <p className="text-xs text-slate-400">@{mpo.username}</p>
+                                <p className="text-xs text-slate-500">@{mpo.username}</p>
                               )}
                             </td>
-                            <td className="px-4 py-3.5 text-slate-300">
+                            <td className="px-4 py-3.5 text-slate-600">
                               <div className="inline-flex items-center gap-1.5">
-                                <MapPin className="h-3.5 w-3.5 text-slate-500" />
+                                <MapPin className="h-3.5 w-3.5 text-slate-400" />
                                 <span>{mpo.territory_name}</span>
                               </div>
                             </td>
@@ -316,10 +317,10 @@ export default function DashboardOverviewPage() {
                                 assigned={mpo.assigned_chambers}
                               />
                             </td>
-                            <td className="px-4 py-3.5 text-right font-medium text-slate-200 tabular-nums">
+                            <td className="px-4 py-3.5 text-right font-medium text-slate-700 tabular-nums">
                               {mpo.calls.toLocaleString()}
                             </td>
-                            <td className="px-4 py-3.5 text-right font-medium text-[#10B981] tabular-nums">
+                            <td className="px-4 py-3.5 text-right font-semibold text-emerald-700 tabular-nums">
                               {mpo.prescriptions.toLocaleString()}
                             </td>
                             <td className="px-5 py-3.5 text-right">
@@ -327,9 +328,9 @@ export default function DashboardOverviewPage() {
                                 href={`/dashboard/mpo-progress?mpoId=${encodeURIComponent(
                                   String(mpo.mpo_id),
                                 )}&name=${encodeURIComponent(mpo.full_name)}`}
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-[#3B82F6]/60 hover:text-white"
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
                               >
-                                <Building2 className="h-3.5 w-3.5 text-[#3B82F6]" />
+                                <Building2 className="h-3.5 w-3.5 text-blue-600" />
                                 <span>View Chambers</span>
                               </Link>
                             </td>
@@ -340,16 +341,16 @@ export default function DashboardOverviewPage() {
                   </div>
 
                   {/* Mobile Cards */}
-                  <div className="divide-y divide-[#1F2937] md:hidden">
+                  <div className="divide-y divide-slate-200 md:hidden">
                     {mpoProgress.map((mpo) => (
                       <div key={String(mpo.mpo_id)} className="space-y-3 p-4">
                         <div className="flex items-start justify-between gap-3">
                           <div>
-                            <p className="text-sm font-semibold text-white">
+                            <p className="text-sm font-semibold text-slate-900">
                               {mpo.full_name}
                             </p>
-                            <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-400">
-                              <MapPin className="h-3 w-3 text-slate-500" />
+                            <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
+                              <MapPin className="h-3 w-3 text-slate-400" />
                               <span>{mpo.territory_name}</span>
                             </p>
                           </div>
@@ -357,7 +358,7 @@ export default function DashboardOverviewPage() {
                             href={`/dashboard/mpo-progress?mpoId=${encodeURIComponent(
                               String(mpo.mpo_id),
                             )}&name=${encodeURIComponent(mpo.full_name)}`}
-                            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-2.5 py-1.5 text-xs font-medium text-slate-200"
+                            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                           >
                             <span>View Chambers</span>
                           </Link>
@@ -369,15 +370,15 @@ export default function DashboardOverviewPage() {
                         />
 
                         <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
-                          <div className="rounded-lg border border-[#1F2937] bg-[#0B0F19]/60 px-3 py-2">
-                            <span className="text-slate-400">Calls</span>
-                            <p className="mt-0.5 text-sm font-semibold text-white tabular-nums">
+                          <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                            <span className="text-slate-500">Calls</span>
+                            <p className="mt-0.5 text-sm font-semibold text-slate-900 tabular-nums">
                               {mpo.calls.toLocaleString()}
                             </p>
                           </div>
-                          <div className="rounded-lg border border-[#1F2937] bg-[#0B0F19]/60 px-3 py-2">
-                            <span className="text-slate-400">Prescriptions</span>
-                            <p className="mt-0.5 text-sm font-semibold text-[#10B981] tabular-nums">
+                          <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                            <span className="text-slate-500">Prescriptions</span>
+                            <p className="mt-0.5 text-sm font-semibold text-emerald-700 tabular-nums">
                               {mpo.prescriptions.toLocaleString()}
                             </p>
                           </div>
@@ -390,18 +391,18 @@ export default function DashboardOverviewPage() {
             </section>
 
             {/* Recent Pending Doctor Requests Preview Card */}
-            <section className="flex flex-col rounded-xl border border-[#1F2937] bg-[#131A29]">
-              <div className="flex items-center justify-between gap-3 border-b border-[#1F2937] px-5 py-4">
+            <section className="flex flex-col rounded-xl border border-slate-200 bg-white shadow-sm">
+              <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
                 <div>
-                  <h2 className="text-base font-semibold text-white">
+                  <h2 className="text-base font-semibold text-slate-900">
                     Pending Doctor Requests
                   </h2>
-                  <p className="mt-0.5 text-xs text-slate-400">
+                  <p className="mt-0.5 text-xs text-slate-500">
                     New doctors awaiting manager approval
                   </p>
                 </div>
                 {(summary?.pending_doctor_approvals ?? pendingRequests.length) > 0 && (
-                  <span className="rounded-md border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-2 py-0.5 text-xs font-semibold text-[#F59E0B] tabular-nums">
+                  <span className="rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 tabular-nums">
                     {summary?.pending_doctor_approvals ?? pendingRequests.length}
                   </span>
                 )}
@@ -410,10 +411,10 @@ export default function DashboardOverviewPage() {
               <div className="flex-1 p-4">
                 {pendingRequests.length === 0 ? (
                   <div className="flex h-full min-h-[200px] flex-col items-center justify-center text-center">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#10B981]/30 bg-[#10B981]/10 text-[#10B981]">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600">
                       <CheckCircle2 className="h-5 w-5" />
                     </div>
-                    <p className="mt-3 text-sm font-medium text-slate-200">
+                    <p className="mt-3 text-sm font-medium text-slate-800">
                       All caught up
                     </p>
                     <p className="mt-1 max-w-[240px] text-xs text-slate-500">
@@ -427,16 +428,16 @@ export default function DashboardOverviewPage() {
                     {pendingRequests.slice(0, 5).map((req) => (
                       <li
                         key={String(req.id)}
-                        className="rounded-lg border border-[#1F2937] bg-[#0B0F19]/60 p-3.5 transition-colors hover:border-slate-700"
+                        className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 transition-colors hover:border-slate-300"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-medium text-white">
+                            <p className="truncate text-sm font-medium text-slate-900">
                               {req.doctor_name}
                             </p>
                             {(req.specialty || req.degree) && (
-                              <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-slate-400">
-                                <Stethoscope className="h-3 w-3 shrink-0 text-slate-500" />
+                              <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-slate-600">
+                                <Stethoscope className="h-3 w-3 shrink-0 text-slate-400" />
                                 <span className="truncate">
                                   {[req.degree, req.specialty]
                                     .filter(Boolean)
@@ -445,13 +446,13 @@ export default function DashboardOverviewPage() {
                               </p>
                             )}
                           </div>
-                          <span className="shrink-0 rounded border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#F59E0B]">
+                          <span className="shrink-0 rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700">
                             {req.status || 'PENDING'}
                           </span>
                         </div>
 
                         {(req.territory_name || req.chamber_name || req.requested_by) && (
-                          <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-400">
+                          <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
                             {(req.chamber_name || req.territory_name) && (
                               <span className="truncate">
                                 {req.chamber_name || req.territory_name}
@@ -472,10 +473,10 @@ export default function DashboardOverviewPage() {
 
               {(pendingRequests.length > 0 ||
                 (summary?.pending_doctor_approvals ?? 0) > 0) && (
-                <div className="border-t border-[#1F2937] px-5 py-3.5">
+                <div className="border-t border-slate-200 px-5 py-3.5">
                   <Link
                     href="/dashboard/approvals"
-                    className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#3B82F6]/30 bg-[#3B82F6]/10 px-4 py-2 text-xs font-semibold text-[#3B82F6] transition-colors hover:bg-[#3B82F6] hover:text-white"
+                    className="flex w-full items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-600 hover:text-white"
                   >
                     <span>Go to Doctor Approvals</span>
                     <ArrowRight className="h-3.5 w-3.5" />

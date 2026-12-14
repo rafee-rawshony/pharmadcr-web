@@ -32,6 +32,7 @@ function getTodayDateString(): string {
   return `${year}-${month}-${day}`;
 }
 
+// Tour plan scheduler with active chamber lock protection
 export default function AssignTourPlansPage() {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const [mpos, setMpos] = useState<MpoChamberProgress[]>([]);
@@ -237,25 +238,25 @@ export default function AssignTourPlansPage() {
     >
       {loading && doctors.length === 0 && mpos.length === 0 ? (
         <div className="space-y-5 animate-pulse">
-          <div className="h-36 rounded-xl border border-[#1F2937] bg-[#131A29]" />
-          <div className="h-96 rounded-xl border border-[#1F2937] bg-[#131A29]" />
+          <div className="h-36 rounded-xl border border-slate-200 bg-white shadow-sm" />
+          <div className="h-96 rounded-xl border border-slate-200 bg-white shadow-sm" />
         </div>
       ) : error && doctors.length === 0 ? (
-        <div className="rounded-xl border border-[#EF4444]/30 bg-[#131A29] p-6">
+        <div className="rounded-xl border border-red-200 bg-white p-6 shadow-sm">
           <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#EF4444]" />
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
               <div>
-                <h2 className="text-sm font-semibold text-white">
+                <h2 className="text-sm font-semibold text-slate-900">
                   Unable to load tour plan resources
                 </h2>
-                <p className="mt-1 text-sm text-slate-400">{error}</p>
+                <p className="mt-1 text-sm text-slate-600">{error}</p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => void fetchData(false)}
-              className="inline-flex h-9 shrink-0 items-center rounded-lg bg-[#3B82F6] px-4 text-sm font-medium text-white hover:bg-blue-600"
+              className="inline-flex h-9 shrink-0 items-center rounded-lg bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700"
             >
               Retry
             </button>
@@ -264,30 +265,30 @@ export default function AssignTourPlansPage() {
       ) : (
         <form onSubmit={handleAssignSubmit} className="space-y-5">
           {/* Top Assignment Controls */}
-          <section className="rounded-xl border border-[#1F2937] bg-[#131A29] p-5">
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-end">
               {/* Searchable MPO Selector */}
               <div className="md:col-span-6" ref={mpoDropdownRef}>
-                <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300">
+                <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600">
                   Select MPO
                 </label>
                 <div className="relative">
                   <button
                     type="button"
                     onClick={() => setMpoDropdownOpen((open) => !open)}
-                    className="flex h-11 w-full items-center justify-between gap-2 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3.5 text-left text-sm transition-colors hover:border-slate-600 focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+                    className="flex h-11 w-full items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3.5 text-left text-sm transition-colors hover:border-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <Users className="h-4 w-4 shrink-0 text-slate-400" />
                       {selectedMpo ? (
-                        <span className="truncate text-white">
+                        <span className="truncate font-medium text-slate-900">
                           {selectedMpo.full_name}{' '}
-                          <span className="text-slate-400">
+                          <span className="font-normal text-slate-500">
                             · {selectedMpo.territory_name}
                           </span>
                         </span>
                       ) : (
-                        <span className="truncate text-slate-500">
+                        <span className="truncate text-slate-400">
                           Choose an MPO by name or territory...
                         </span>
                       )}
@@ -300,22 +301,22 @@ export default function AssignTourPlansPage() {
                   </button>
 
                   {mpoDropdownOpen && (
-                    <div className="absolute left-0 right-0 z-30 mt-2 overflow-hidden rounded-xl border border-[#1F2937] bg-[#131A29] shadow-2xl">
-                      <div className="border-b border-[#1F2937] p-2.5">
+                    <div className="absolute left-0 right-0 z-30 mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+                      <div className="border-b border-slate-200 bg-slate-50 p-2.5">
                         <div className="relative">
-                          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+                          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                           <input
                             type="text"
                             autoFocus
                             value={mpoSearch}
                             onChange={(e) => setMpoSearch(e.target.value)}
                             placeholder="Filter MPOs by name or territory..."
-                            className="h-9 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] pl-8 pr-3 text-xs text-white placeholder-slate-500 outline-none focus:border-[#3B82F6]"
+                            className="h-9 w-full rounded-lg border border-slate-300 bg-white pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                           />
                         </div>
                       </div>
 
-                      <ul className="max-h-60 overflow-y-auto divide-y divide-[#1F2937]/60">
+                      <ul className="max-h-60 divide-y divide-slate-100 overflow-y-auto">
                         {filteredMpos.length === 0 ? (
                           <li className="px-4 py-4 text-center text-xs text-slate-500">
                             No matching MPOs found.
@@ -333,21 +334,21 @@ export default function AssignTourPlansPage() {
                                   }}
                                   className={`flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left text-sm transition-colors ${
                                     isSelected
-                                      ? 'bg-[#3B82F6]/15 text-white'
-                                      : 'text-slate-200 hover:bg-[#0B0F19]/60'
+                                      ? 'bg-blue-50 text-blue-700'
+                                      : 'text-slate-700 hover:bg-slate-50'
                                   }`}
                                 >
                                   <div className="min-w-0">
                                     <p className="truncate font-medium">
                                       {mpo.full_name}
                                     </p>
-                                    <p className="truncate text-xs text-slate-400">
+                                    <p className="truncate text-xs text-slate-500">
                                       {mpo.territory_name}
                                       {mpo.username ? ` · @${mpo.username}` : ''}
                                     </p>
                                   </div>
                                   {isSelected && (
-                                    <Check className="h-4 w-4 shrink-0 text-[#3B82F6]" />
+                                    <Check className="h-4 w-4 shrink-0 text-blue-600" />
                                   )}
                                 </button>
                               </li>
@@ -364,7 +365,7 @@ export default function AssignTourPlansPage() {
               <div className="md:col-span-3">
                 <label
                   htmlFor="planned-date"
-                  className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300"
+                  className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600"
                 >
                   Planned Date
                 </label>
@@ -375,7 +376,7 @@ export default function AssignTourPlansPage() {
                     type="date"
                     value={plannedDate}
                     onChange={(e) => setPlannedDate(e.target.value)}
-                    className="h-11 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] pl-10 pr-3 text-sm text-white outline-none focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]"
+                    className="h-11 w-full rounded-lg border border-slate-300 bg-white pl-10 pr-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     required
                   />
                 </div>
@@ -386,7 +387,7 @@ export default function AssignTourPlansPage() {
                 <button
                   type="submit"
                   disabled={submitting || selectedDoctorIds.length === 0 || !selectedMpoId}
-                  className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#3B82F6] px-4 text-sm font-semibold text-white transition-colors hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {submitting ? (
                     <>
@@ -410,15 +411,15 @@ export default function AssignTourPlansPage() {
 
             {/* Selected Doctors Removable Badges */}
             {selectedDoctors.length > 0 && (
-              <div className="mt-5 border-t border-[#1F2937] pt-4">
+              <div className="mt-5 border-t border-slate-200 pt-4">
                 <div className="mb-2.5 flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                     Selected Chambers ({selectedDoctors.length})
                   </span>
                   <button
                     type="button"
                     onClick={() => setSelectedDoctorIds([])}
-                    className="text-xs font-medium text-slate-400 transition-colors hover:text-[#EF4444]"
+                    className="text-xs font-medium text-slate-500 transition-colors hover:text-red-600"
                   >
                     Clear all
                   </button>
@@ -427,13 +428,13 @@ export default function AssignTourPlansPage() {
                   {selectedDoctors.map((doc) => (
                     <span
                       key={doc.doctor_id}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#3B82F6]/40 bg-[#3B82F6]/15 px-2.5 py-1 text-xs font-medium text-slate-100"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700"
                     >
                       <span>{doc.doctor_name}</span>
                       <button
                         type="button"
                         onClick={() => toggleDoctorSelection(doc.doctor_id)}
-                        className="rounded p-0.5 text-slate-300 transition-colors hover:bg-[#3B82F6]/30 hover:text-white"
+                        className="rounded p-0.5 text-blue-600 transition-colors hover:bg-blue-100 hover:text-blue-900"
                         aria-label={`Remove ${doc.doctor_name}`}
                       >
                         <X className="h-3 w-3" />
@@ -446,31 +447,31 @@ export default function AssignTourPlansPage() {
           </section>
 
           {/* Doctors & Chambers Multi-Select Table */}
-          <section className="rounded-xl border border-[#1F2937] bg-[#131A29]">
-            <div className="flex flex-col gap-3 border-b border-[#1F2937] p-4 sm:flex-row sm:items-center sm:justify-between">
+          <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div className="flex flex-col gap-3 border-b border-slate-200 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-base font-semibold text-white">
+                <h2 className="text-base font-semibold text-slate-900">
                   Approved Doctor Chambers
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-400">
+                <p className="mt-0.5 text-xs text-slate-500">
                   Select available chambers. Active tour plan assignments are automatically locked.
                 </p>
               </div>
 
               <div className="relative w-full sm:max-w-xs">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   value={doctorSearch}
                   onChange={(e) => setDoctorSearch(e.target.value)}
                   placeholder="Search doctor, chamber, or territory..."
-                  className="h-9 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] pl-9 pr-8 text-xs text-white placeholder-slate-500 outline-none focus:border-[#3B82F6]"
+                  className="h-9 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-8 text-xs text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 />
                 {doctorSearch && (
                   <button
                     type="button"
                     onClick={() => setDoctorSearch('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
                     aria-label="Clear doctor search"
                   >
                     <X className="h-3.5 w-3.5" />
@@ -480,7 +481,7 @@ export default function AssignTourPlansPage() {
             </div>
 
             {filteredDoctors.length === 0 ? (
-              <div className="px-6 py-12 text-center text-sm text-slate-400">
+              <div className="px-6 py-12 text-center text-sm text-slate-500">
                 No approved doctor chambers match your search.
               </div>
             ) : (
@@ -489,7 +490,7 @@ export default function AssignTourPlansPage() {
                 <div className="hidden overflow-x-auto md:block">
                   <table className="w-full border-collapse text-left text-sm">
                     <thead>
-                      <tr className="border-b border-[#1F2937] bg-[#0B0F19]/40 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                      <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                         <th className="w-12 px-5 py-3">Select</th>
                         <th className="px-4 py-3">Doctor</th>
                         <th className="px-4 py-3">Chamber &amp; Address</th>
@@ -497,7 +498,7 @@ export default function AssignTourPlansPage() {
                         <th className="px-5 py-3 text-right">Assignment Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#1F2937]">
+                    <tbody className="divide-y divide-slate-200">
                       {filteredDoctors.map((doc) => {
                         const activeLock = lockedChamberMap.get(doc.doctor_id);
                         const isLocked = Boolean(activeLock);
@@ -511,10 +512,10 @@ export default function AssignTourPlansPage() {
                             }}
                             className={`transition-colors ${
                               isLocked
-                                ? 'cursor-not-allowed bg-[#0B0F19]/30 opacity-75'
+                                ? 'cursor-not-allowed bg-slate-50/80 opacity-80'
                                 : isChecked
-                                  ? 'cursor-pointer bg-[#3B82F6]/10'
-                                  : 'cursor-pointer hover:bg-[#0B0F19]/40'
+                                  ? 'cursor-pointer bg-blue-50/70'
+                                  : 'cursor-pointer hover:bg-slate-50/80'
                             }`}
                           >
                             <td
@@ -523,7 +524,7 @@ export default function AssignTourPlansPage() {
                             >
                               {isLocked ? (
                                 <span
-                                  className="inline-flex h-5 w-5 items-center justify-center rounded border border-[#EF4444]/40 bg-[#EF4444]/10 text-[#EF4444]"
+                                  className="inline-flex h-5 w-5 items-center justify-center rounded border border-red-200 bg-red-50 text-red-600"
                                   title={`Assigned to ${activeLock?.mpo_name}`}
                                 >
                                   <Lock className="h-3 w-3" />
@@ -533,19 +534,19 @@ export default function AssignTourPlansPage() {
                                   type="checkbox"
                                   checked={isChecked}
                                   onChange={() => toggleDoctorSelection(doc.doctor_id)}
-                                  className="h-4 w-4 cursor-pointer rounded border-[#1F2937] bg-[#0B0F19] text-[#3B82F6] focus:ring-[#3B82F6]"
+                                  className="h-4 w-4 cursor-pointer rounded border-slate-300 text-blue-600 focus:ring-blue-500"
                                   aria-label={`Select ${doc.doctor_name}`}
                                 />
                               )}
                             </td>
 
                             <td className="px-4 py-3.5">
-                              <p className="font-medium text-white">
+                              <p className="font-medium text-slate-900">
                                 {doc.doctor_name}
                               </p>
                               {(doc.degree || doc.specialty) && (
-                                <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-400">
-                                  <Stethoscope className="h-3 w-3 shrink-0 text-slate-500" />
+                                <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
+                                  <Stethoscope className="h-3 w-3 shrink-0 text-slate-400" />
                                   <span>
                                     {[doc.degree, doc.specialty]
                                       .filter(Boolean)
@@ -555,38 +556,38 @@ export default function AssignTourPlansPage() {
                               )}
                             </td>
 
-                            <td className="px-4 py-3.5 text-slate-300">
-                              <p className="text-xs font-medium text-slate-200">
+                            <td className="px-4 py-3.5">
+                              <p className="text-xs font-medium text-slate-800">
                                 {doc.chamber_name || 'Primary Chamber'}
                               </p>
-                              <p className="mt-0.5 text-xs text-slate-400">
+                              <p className="mt-0.5 text-xs text-slate-500">
                                 {doc.chamber_address}
                               </p>
                             </td>
 
-                            <td className="px-4 py-3.5 text-xs text-slate-300">
+                            <td className="px-4 py-3.5 text-xs text-slate-600">
                               {doc.territory_name ? (
                                 <span className="inline-flex items-center gap-1">
-                                  <MapPin className="h-3.5 w-3.5 text-slate-500" />
+                                  <MapPin className="h-3.5 w-3.5 text-slate-400" />
                                   {doc.territory_name}
                                 </span>
                               ) : (
-                                <span className="text-slate-500">—</span>
+                                <span className="text-slate-400">—</span>
                               )}
                             </td>
 
                             <td className="px-5 py-3.5 text-right">
                               {isLocked ? (
-                                <span className="inline-flex items-center gap-1 rounded-md border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-2.5 py-1 text-[11px] font-semibold text-[#F59E0B]">
+                                <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700">
                                   <Lock className="h-3 w-3" />
                                   <span>Assigned to {activeLock?.mpo_name}</span>
                                 </span>
                               ) : isChecked ? (
-                                <span className="inline-flex items-center rounded-md border border-[#3B82F6]/40 bg-[#3B82F6]/15 px-2.5 py-1 text-[11px] font-semibold text-[#3B82F6]">
+                                <span className="inline-flex items-center rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700">
                                   Selected
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center rounded-md border border-[#10B981]/30 bg-[#10B981]/10 px-2.5 py-1 text-[11px] font-medium text-[#10B981]">
+                                <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700">
                                   Available
                                 </span>
                               )}
@@ -599,7 +600,7 @@ export default function AssignTourPlansPage() {
                 </div>
 
                 {/* Mobile Cards */}
-                <div className="divide-y divide-[#1F2937] md:hidden">
+                <div className="divide-y divide-slate-200 md:hidden">
                   {filteredDoctors.map((doc) => {
                     const activeLock = lockedChamberMap.get(doc.doctor_id);
                     const isLocked = Boolean(activeLock);
@@ -613,9 +614,9 @@ export default function AssignTourPlansPage() {
                         }}
                         className={`space-y-2.5 p-4 ${
                           isLocked
-                            ? 'opacity-75'
+                            ? 'bg-slate-50/80 opacity-80'
                             : isChecked
-                              ? 'bg-[#3B82F6]/10'
+                              ? 'bg-blue-50/70'
                               : ''
                         }`}
                       >
@@ -626,7 +627,7 @@ export default function AssignTourPlansPage() {
                               onClick={(e) => e.stopPropagation()}
                             >
                               {isLocked ? (
-                                <span className="inline-flex h-5 w-5 items-center justify-center rounded border border-[#EF4444]/40 bg-[#EF4444]/10 text-[#EF4444]">
+                                <span className="inline-flex h-5 w-5 items-center justify-center rounded border border-red-200 bg-red-50 text-red-600">
                                   <Lock className="h-3 w-3" />
                                 </span>
                               ) : (
@@ -634,17 +635,17 @@ export default function AssignTourPlansPage() {
                                   type="checkbox"
                                   checked={isChecked}
                                   onChange={() => toggleDoctorSelection(doc.doctor_id)}
-                                  className="h-4 w-4 rounded border-[#1F2937] bg-[#0B0F19] text-[#3B82F6]"
+                                  className="h-4 w-4 rounded border-slate-300 text-blue-600"
                                   aria-label={`Select ${doc.doctor_name}`}
                                 />
                               )}
                             </div>
                             <div>
-                              <p className="text-sm font-semibold text-white">
+                              <p className="text-sm font-semibold text-slate-900">
                                 {doc.doctor_name}
                               </p>
                               {(doc.degree || doc.specialty) && (
-                                <p className="mt-0.5 text-xs text-slate-400">
+                                <p className="mt-0.5 text-xs text-slate-500">
                                   {[doc.degree, doc.specialty]
                                     .filter(Boolean)
                                     .join(' · ')}
@@ -654,24 +655,24 @@ export default function AssignTourPlansPage() {
                           </div>
                         </div>
 
-                        <p className="pl-7 text-xs text-slate-300">
+                        <p className="pl-7 text-xs text-slate-600">
                           {doc.chamber_name ? `${doc.chamber_name} — ` : ''}
                           {doc.chamber_address}
                         </p>
 
                         <div className="flex flex-wrap items-center justify-between gap-2 pl-7">
                           {doc.territory_name && (
-                            <span className="text-[11px] text-slate-400">
+                            <span className="text-[11px] text-slate-500">
                               {doc.territory_name}
                             </span>
                           )}
                           {isLocked ? (
-                            <span className="inline-flex items-center gap-1 rounded-md border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-2 py-0.5 text-[11px] font-semibold text-[#F59E0B]">
+                            <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
                               <Lock className="h-3 w-3" />
                               <span>Assigned to {activeLock?.mpo_name}</span>
                             </span>
                           ) : (
-                            <span className="text-[11px] font-medium text-[#10B981]">
+                            <span className="text-[11px] font-medium text-emerald-700">
                               {isChecked ? 'Selected' : 'Available'}
                             </span>
                           )}

@@ -43,6 +43,7 @@ function formatDateShort(raw?: string | null): string {
   });
 }
 
+// Admin-only 3-tab catalog and MPO stock allocation console
 export default function InventoryPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
@@ -445,19 +446,25 @@ export default function InventoryPage() {
     >
       <div className="space-y-5">
         {/* 3-Tab Navigation */}
-        <div className="flex flex-wrap gap-2 rounded-xl border border-[#1F2937] bg-[#131A29] p-2">
+        <div className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
           <button
             type="button"
             onClick={() => setActiveTab('PRODUCTS')}
             className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
               activeTab === 'PRODUCTS'
-                ? 'bg-[#3B82F6] text-white'
-                : 'text-slate-400 hover:bg-[#0B0F19] hover:text-slate-100'
+                ? 'bg-blue-600 text-white'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
             }`}
           >
             <Pill className="h-4 w-4" />
             <span>Sample Medicines</span>
-            <span className="rounded bg-black/25 px-1.5 py-0.5 text-[11px] tabular-nums">
+            <span
+              className={`rounded px-1.5 py-0.5 text-[11px] tabular-nums ${
+                activeTab === 'PRODUCTS'
+                  ? 'bg-blue-700 text-white'
+                  : 'bg-slate-100 text-slate-600'
+              }`}
+            >
               {products.length}
             </span>
           </button>
@@ -467,13 +474,19 @@ export default function InventoryPage() {
             onClick={() => setActiveTab('GIFTS')}
             className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
               activeTab === 'GIFTS'
-                ? 'bg-[#3B82F6] text-white'
-                : 'text-slate-400 hover:bg-[#0B0F19] hover:text-slate-100'
+                ? 'bg-blue-600 text-white'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
             }`}
           >
             <Gift className="h-4 w-4" />
             <span>Promotional Gift Items</span>
-            <span className="rounded bg-black/25 px-1.5 py-0.5 text-[11px] tabular-nums">
+            <span
+              className={`rounded px-1.5 py-0.5 text-[11px] tabular-nums ${
+                activeTab === 'GIFTS'
+                  ? 'bg-blue-700 text-white'
+                  : 'bg-slate-100 text-slate-600'
+              }`}
+            >
               {gifts.length}
             </span>
           </button>
@@ -483,8 +496,8 @@ export default function InventoryPage() {
             onClick={() => setActiveTab('STOCKS')}
             className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
               activeTab === 'STOCKS'
-                ? 'bg-[#3B82F6] text-white'
-                : 'text-slate-400 hover:bg-[#0B0F19] hover:text-slate-100'
+                ? 'bg-blue-600 text-white'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
             }`}
           >
             <Boxes className="h-4 w-4" />
@@ -493,23 +506,23 @@ export default function InventoryPage() {
         </div>
 
         {loading && products.length === 0 && gifts.length === 0 ? (
-          <div className="h-80 animate-pulse rounded-xl border border-[#1F2937] bg-[#131A29]" />
+          <div className="h-80 animate-pulse rounded-xl border border-slate-200 bg-white shadow-sm" />
         ) : error && products.length === 0 && gifts.length === 0 ? (
-          <div className="rounded-xl border border-[#EF4444]/30 bg-[#131A29] p-6">
+          <div className="rounded-xl border border-red-200 bg-white p-6 shadow-sm">
             <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
               <div className="flex items-start gap-3">
-                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#EF4444]" />
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
                 <div>
-                  <h2 className="text-sm font-semibold text-white">
+                  <h2 className="text-sm font-semibold text-slate-900">
                     Unable to load inventory catalog
                   </h2>
-                  <p className="mt-1 text-sm text-slate-400">{error}</p>
+                  <p className="mt-1 text-sm text-slate-600">{error}</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => void fetchCatalogAndMpos(false)}
-                className="inline-flex h-9 shrink-0 items-center rounded-lg bg-[#3B82F6] px-4 text-sm font-medium text-white hover:bg-blue-600"
+                className="inline-flex h-9 shrink-0 items-center rounded-lg bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700"
               >
                 Retry
               </button>
@@ -518,21 +531,21 @@ export default function InventoryPage() {
         ) : activeTab === 'PRODUCTS' ? (
           /* TAB 1: SAMPLE MEDICINES */
           <div className="space-y-4">
-            <div className="flex flex-col gap-3 rounded-xl border border-[#1F2937] bg-[#131A29] p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
               <div className="relative w-full sm:max-w-md">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   value={productSearch}
                   onChange={(e) => setProductSearch(e.target.value)}
                   placeholder="Search medicine by SAP code, brand, generic, or class..."
-                  className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] pl-10 pr-8 text-sm text-white placeholder-slate-500 outline-none focus:border-[#3B82F6]"
+                  className="h-10 w-full rounded-lg border border-slate-300 bg-white pl-10 pr-8 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 />
                 {productSearch && (
                   <button
                     type="button"
                     onClick={() => setProductSearch('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
                     aria-label="Clear search"
                   >
                     <X className="h-3.5 w-3.5" />
@@ -543,16 +556,16 @@ export default function InventoryPage() {
               <button
                 type="button"
                 onClick={openCreateProduct}
-                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-[#3B82F6] px-4 text-xs font-semibold text-white hover:bg-blue-600"
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white hover:bg-blue-700"
               >
                 <Plus className="h-4 w-4" />
                 <span>Add Medicine</span>
               </button>
             </div>
 
-            <section className="rounded-xl border border-[#1F2937] bg-[#131A29]">
+            <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
               {filteredProducts.length === 0 ? (
-                <div className="px-6 py-12 text-center text-sm text-slate-400">
+                <div className="px-6 py-12 text-center text-sm text-slate-500">
                   No sample medicines match your search.
                 </div>
               ) : (
@@ -560,7 +573,7 @@ export default function InventoryPage() {
                   <div className="hidden overflow-x-auto md:block">
                     <table className="w-full border-collapse text-left text-sm">
                       <thead>
-                        <tr className="border-b border-[#1F2937] bg-[#0B0F19]/40 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                        <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                           <th className="px-5 py-3">SAP Code</th>
                           <th className="px-4 py-3">Brand Name</th>
                           <th className="px-4 py-3">Generic &amp; Strength</th>
@@ -569,30 +582,30 @@ export default function InventoryPage() {
                           <th className="px-5 py-3 text-right">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#1F2937]">
+                      <tbody className="divide-y divide-slate-200">
                         {filteredProducts.map((product) => (
                           <tr
                             key={product.product_id}
-                            className="transition-colors hover:bg-[#0B0F19]/40"
+                            className="transition-colors hover:bg-slate-50/80"
                           >
-                            <td className="px-5 py-3.5 font-mono text-xs text-slate-300">
+                            <td className="px-5 py-3.5 font-mono text-xs font-medium text-slate-700">
                               {product.sap_material_code}
                             </td>
-                            <td className="px-4 py-3.5 font-medium text-white">
+                            <td className="px-4 py-3.5 font-medium text-slate-900">
                               {product.brand_name}
                             </td>
-                            <td className="px-4 py-3.5 text-xs text-slate-300">
+                            <td className="px-4 py-3.5 text-xs text-slate-600">
                               {product.generic_name} · {product.strength_dosage}
                             </td>
-                            <td className="px-4 py-3.5 text-xs text-slate-300">
+                            <td className="px-4 py-3.5 text-xs text-slate-600">
                               {product.therapeutic_class}
                             </td>
                             <td className="px-4 py-3.5">
                               <span
                                 className={`inline-flex rounded border px-2 py-0.5 text-[11px] font-semibold ${
                                   product.is_active
-                                    ? 'border-[#10B981]/30 bg-[#10B981]/10 text-[#10B981]'
-                                    : 'border-[#EF4444]/30 bg-[#EF4444]/10 text-[#EF4444]'
+                                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                                    : 'border-red-200 bg-red-50 text-red-700'
                                 }`}
                               >
                                 {product.is_active ? 'Active' : 'Inactive'}
@@ -602,9 +615,9 @@ export default function InventoryPage() {
                               <button
                                 type="button"
                                 onClick={() => openEditProduct(product)}
-                                className="inline-flex items-center gap-1 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-[#3B82F6] hover:text-white"
+                                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
                               >
-                                <Edit3 className="h-3.5 w-3.5 text-[#3B82F6]" />
+                                <Edit3 className="h-3.5 w-3.5 text-blue-600" />
                                 <span>Edit</span>
                               </button>
                             </td>
@@ -614,41 +627,41 @@ export default function InventoryPage() {
                     </table>
                   </div>
 
-                  <div className="divide-y divide-[#1F2937] md:hidden">
+                  <div className="divide-y divide-slate-200 md:hidden">
                     {filteredProducts.map((product) => (
                       <div key={product.product_id} className="space-y-2 p-4">
                         <div className="flex items-start justify-between gap-3">
                           <div>
-                            <p className="text-sm font-semibold text-white">
+                            <p className="text-sm font-semibold text-slate-900">
                               {product.brand_name}
                             </p>
-                            <p className="mt-0.5 font-mono text-[11px] text-slate-400">
+                            <p className="mt-0.5 font-mono text-[11px] text-slate-500">
                               {product.sap_material_code}
                             </p>
                           </div>
                           <span
                             className={`rounded border px-2 py-0.5 text-[10px] font-semibold ${
                               product.is_active
-                                ? 'border-[#10B981]/30 bg-[#10B981]/10 text-[#10B981]'
-                                : 'border-[#EF4444]/30 bg-[#EF4444]/10 text-[#EF4444]'
+                                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                                : 'border-red-200 bg-red-50 text-red-700'
                             }`}
                           >
                             {product.is_active ? 'Active' : 'Inactive'}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-300">
+                        <p className="text-xs text-slate-600">
                           {product.generic_name} · {product.strength_dosage}
                         </p>
                         <div className="flex items-center justify-between pt-1">
-                          <span className="text-[11px] text-slate-400">
+                          <span className="text-[11px] text-slate-500">
                             {product.therapeutic_class}
                           </span>
                           <button
                             type="button"
                             onClick={() => openEditProduct(product)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-2.5 py-1 text-xs text-slate-200"
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700"
                           >
-                            <Edit3 className="h-3 w-3 text-[#3B82F6]" />
+                            <Edit3 className="h-3 w-3 text-blue-600" />
                             <span>Edit</span>
                           </button>
                         </div>
@@ -662,21 +675,21 @@ export default function InventoryPage() {
         ) : activeTab === 'GIFTS' ? (
           /* TAB 2: PROMOTIONAL GIFT ITEMS */
           <div className="space-y-4">
-            <div className="flex flex-col gap-3 rounded-xl border border-[#1F2937] bg-[#131A29] p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
               <div className="relative w-full sm:max-w-md">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   value={giftSearch}
                   onChange={(e) => setGiftSearch(e.target.value)}
                   placeholder="Search gift by code, name, or category..."
-                  className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] pl-10 pr-8 text-sm text-white placeholder-slate-500 outline-none focus:border-[#3B82F6]"
+                  className="h-10 w-full rounded-lg border border-slate-300 bg-white pl-10 pr-8 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 />
                 {giftSearch && (
                   <button
                     type="button"
                     onClick={() => setGiftSearch('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
                     aria-label="Clear search"
                   >
                     <X className="h-3.5 w-3.5" />
@@ -687,16 +700,16 @@ export default function InventoryPage() {
               <button
                 type="button"
                 onClick={openCreateGift}
-                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-[#3B82F6] px-4 text-xs font-semibold text-white hover:bg-blue-600"
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white hover:bg-blue-700"
               >
                 <Plus className="h-4 w-4" />
                 <span>Add Promotional Item</span>
               </button>
             </div>
 
-            <section className="rounded-xl border border-[#1F2937] bg-[#131A29]">
+            <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
               {filteredGifts.length === 0 ? (
-                <div className="px-6 py-12 text-center text-sm text-slate-400">
+                <div className="px-6 py-12 text-center text-sm text-slate-500">
                   No promotional items match your search.
                 </div>
               ) : (
@@ -704,7 +717,7 @@ export default function InventoryPage() {
                   <div className="hidden overflow-x-auto md:block">
                     <table className="w-full border-collapse text-left text-sm">
                       <thead>
-                        <tr className="border-b border-[#1F2937] bg-[#0B0F19]/40 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                        <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                           <th className="px-5 py-3">Gift Code</th>
                           <th className="px-4 py-3">Gift Name</th>
                           <th className="px-4 py-3">Category</th>
@@ -713,30 +726,30 @@ export default function InventoryPage() {
                           <th className="px-5 py-3 text-right">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#1F2937]">
+                      <tbody className="divide-y divide-slate-200">
                         {filteredGifts.map((gift) => (
                           <tr
                             key={gift.gift_id}
-                            className="transition-colors hover:bg-[#0B0F19]/40"
+                            className="transition-colors hover:bg-slate-50/80"
                           >
-                            <td className="px-5 py-3.5 font-mono text-xs text-slate-300">
+                            <td className="px-5 py-3.5 font-mono text-xs font-medium text-slate-700">
                               {gift.gift_code}
                             </td>
-                            <td className="px-4 py-3.5 font-medium text-white">
+                            <td className="px-4 py-3.5 font-medium text-slate-900">
                               {gift.gift_name}
                             </td>
-                            <td className="px-4 py-3.5 text-xs text-slate-300">
+                            <td className="px-4 py-3.5 text-xs text-slate-600">
                               {gift.category}
                             </td>
-                            <td className="px-4 py-3.5 text-xs text-slate-300">
+                            <td className="px-4 py-3.5 text-xs text-slate-600">
                               {gift.unit}
                             </td>
                             <td className="px-4 py-3.5">
                               <span
                                 className={`inline-flex rounded border px-2 py-0.5 text-[11px] font-semibold ${
                                   gift.is_active
-                                    ? 'border-[#10B981]/30 bg-[#10B981]/10 text-[#10B981]'
-                                    : 'border-[#EF4444]/30 bg-[#EF4444]/10 text-[#EF4444]'
+                                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                                    : 'border-red-200 bg-red-50 text-red-700'
                                 }`}
                               >
                                 {gift.is_active ? 'Active' : 'Inactive'}
@@ -746,9 +759,9 @@ export default function InventoryPage() {
                               <button
                                 type="button"
                                 onClick={() => openEditGift(gift)}
-                                className="inline-flex items-center gap-1 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-[#3B82F6] hover:text-white"
+                                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
                               >
-                                <Edit3 className="h-3.5 w-3.5 text-[#3B82F6]" />
+                                <Edit3 className="h-3.5 w-3.5 text-blue-600" />
                                 <span>Edit</span>
                               </button>
                             </td>
@@ -758,38 +771,38 @@ export default function InventoryPage() {
                     </table>
                   </div>
 
-                  <div className="divide-y divide-[#1F2937] md:hidden">
+                  <div className="divide-y divide-slate-200 md:hidden">
                     {filteredGifts.map((gift) => (
                       <div key={gift.gift_id} className="space-y-2 p-4">
                         <div className="flex items-start justify-between gap-3">
                           <div>
-                            <p className="text-sm font-semibold text-white">
+                            <p className="text-sm font-semibold text-slate-900">
                               {gift.gift_name}
                             </p>
-                            <p className="mt-0.5 font-mono text-[11px] text-slate-400">
+                            <p className="mt-0.5 font-mono text-[11px] text-slate-500">
                               {gift.gift_code}
                             </p>
                           </div>
                           <span
                             className={`rounded border px-2 py-0.5 text-[10px] font-semibold ${
                               gift.is_active
-                                ? 'border-[#10B981]/30 bg-[#10B981]/10 text-[#10B981]'
-                                : 'border-[#EF4444]/30 bg-[#EF4444]/10 text-[#EF4444]'
+                                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                                : 'border-red-200 bg-red-50 text-red-700'
                             }`}
                           >
                             {gift.is_active ? 'Active' : 'Inactive'}
                           </span>
                         </div>
                         <div className="flex items-center justify-between pt-1">
-                          <span className="text-xs text-slate-300">
+                          <span className="text-xs text-slate-600">
                             {gift.category} · {gift.unit}
                           </span>
                           <button
                             type="button"
                             onClick={() => openEditGift(gift)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-2.5 py-1 text-xs text-slate-200"
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700"
                           >
-                            <Edit3 className="h-3 w-3 text-[#3B82F6]" />
+                            <Edit3 className="h-3 w-3 text-blue-600" />
                             <span>Edit</span>
                           </button>
                         </div>
@@ -803,30 +816,30 @@ export default function InventoryPage() {
         ) : (
           /* TAB 3: MPO STOCK ALLOCATION */
           <div className="space-y-5">
-            <section className="rounded-xl border border-[#1F2937] bg-[#131A29] p-5">
+            <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
                 {/* Searchable MPO Selector */}
                 <div className="w-full md:max-w-md" ref={mpoDropdownRef}>
-                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300">
+                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600">
                     Select Field MPO
                   </label>
                   <div className="relative">
                     <button
                       type="button"
                       onClick={() => setMpoDropdownOpen((open) => !open)}
-                      className="flex h-11 w-full items-center justify-between gap-2 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3.5 text-left text-sm hover:border-slate-600 focus:border-[#3B82F6] focus:outline-none"
+                      className="flex h-11 w-full items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3.5 text-left text-sm hover:border-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                     >
                       <div className="flex min-w-0 items-center gap-2.5">
                         <Users className="h-4 w-4 shrink-0 text-slate-400" />
                         {selectedMpo ? (
-                          <span className="truncate text-white">
+                          <span className="truncate font-medium text-slate-900">
                             {selectedMpo.full_name}{' '}
-                            <span className="text-slate-400">
+                            <span className="font-normal text-slate-500">
                               ({selectedMpo.sap_employee_code})
                             </span>
                           </span>
                         ) : (
-                          <span className="truncate text-slate-500">
+                          <span className="truncate text-slate-400">
                             Search and choose an MPO...
                           </span>
                         )}
@@ -839,21 +852,21 @@ export default function InventoryPage() {
                     </button>
 
                     {mpoDropdownOpen && (
-                      <div className="absolute left-0 right-0 z-30 mt-2 overflow-hidden rounded-xl border border-[#1F2937] bg-[#131A29] shadow-2xl">
-                        <div className="border-b border-[#1F2937] p-2.5">
+                      <div className="absolute left-0 right-0 z-30 mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+                        <div className="border-b border-slate-200 bg-slate-50 p-2.5">
                           <div className="relative">
-                            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+                            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                             <input
                               type="text"
                               autoFocus
                               value={mpoSearch}
                               onChange={(e) => setMpoSearch(e.target.value)}
                               placeholder="Search MPO by name, code, or territory..."
-                              className="h-9 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] pl-8 pr-3 text-xs text-white placeholder-slate-500 outline-none focus:border-[#3B82F6]"
+                              className="h-9 w-full rounded-lg border border-slate-300 bg-white pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                             />
                           </div>
                         </div>
-                        <ul className="max-h-60 divide-y divide-[#1F2937]/60 overflow-y-auto">
+                        <ul className="max-h-60 divide-y divide-slate-100 overflow-y-auto">
                           {filteredMpos.length === 0 ? (
                             <li className="px-4 py-4 text-center text-xs text-slate-500">
                               No MPOs found.
@@ -869,15 +882,15 @@ export default function InventoryPage() {
                                   }}
                                   className={`flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left text-sm ${
                                     mpo.mpo_id === selectedMpoId
-                                      ? 'bg-[#3B82F6]/15 text-white'
-                                      : 'text-slate-200 hover:bg-[#0B0F19]/60'
+                                      ? 'bg-blue-50 text-blue-700'
+                                      : 'text-slate-700 hover:bg-slate-50'
                                   }`}
                                 >
                                   <div className="min-w-0">
                                     <p className="truncate font-medium">
                                       {mpo.full_name}
                                     </p>
-                                    <p className="truncate text-xs text-slate-400">
+                                    <p className="truncate text-xs text-slate-500">
                                       {mpo.sap_employee_code}
                                       {mpo.territory_name
                                         ? ` · ${mpo.territory_name}`
@@ -885,7 +898,7 @@ export default function InventoryPage() {
                                     </p>
                                   </div>
                                   {mpo.mpo_id === selectedMpoId && (
-                                    <Check className="h-4 w-4 shrink-0 text-[#3B82F6]" />
+                                    <Check className="h-4 w-4 shrink-0 text-blue-600" />
                                   )}
                                 </button>
                               </li>
@@ -901,7 +914,7 @@ export default function InventoryPage() {
                   type="button"
                   disabled={!selectedMpoId}
                   onClick={openAllocateModal}
-                  className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#3B82F6] px-4 text-xs font-semibold text-white hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Plus className="h-4 w-4" />
                   <span>Allocate Stock</span>
@@ -910,9 +923,9 @@ export default function InventoryPage() {
             </section>
 
             {!selectedMpoId ? (
-              <div className="flex flex-col items-center justify-center rounded-xl border border-[#1F2937] bg-[#131A29] px-6 py-14 text-center">
-                <Package className="h-9 w-9 text-slate-600" />
-                <p className="mt-3 text-sm font-medium text-slate-200">
+              <div className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white px-6 py-14 text-center shadow-sm">
+                <Package className="h-9 w-9 text-slate-400" />
+                <p className="mt-3 text-sm font-medium text-slate-800">
                   Select an MPO to inspect stock balances
                 </p>
                 <p className="mt-1 max-w-md text-xs text-slate-500">
@@ -921,25 +934,25 @@ export default function InventoryPage() {
               </div>
             ) : stocksLoading ? (
               <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 animate-pulse">
-                <div className="h-64 rounded-xl border border-[#1F2937] bg-[#131A29]" />
-                <div className="h-64 rounded-xl border border-[#1F2937] bg-[#131A29]" />
+                <div className="h-64 rounded-xl border border-slate-200 bg-white shadow-sm" />
+                <div className="h-64 rounded-xl border border-slate-200 bg-white shadow-sm" />
               </div>
             ) : stocksError ? (
-              <div className="rounded-xl border border-[#EF4444]/30 bg-[#131A29] p-6">
+              <div className="rounded-xl border border-red-200 bg-white p-6 shadow-sm">
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex items-start gap-3">
-                    <AlertTriangle className="mt-0.5 h-5 w-5 text-[#EF4444]" />
+                    <AlertTriangle className="mt-0.5 h-5 w-5 text-red-600" />
                     <div>
-                      <p className="text-sm font-semibold text-white">
+                      <p className="text-sm font-semibold text-slate-900">
                         Could not load MPO stock balances
                       </p>
-                      <p className="mt-1 text-xs text-slate-400">{stocksError}</p>
+                      <p className="mt-1 text-xs text-slate-600">{stocksError}</p>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => void fetchMpoStockSnapshot(selectedMpoId)}
-                    className="h-9 rounded-lg bg-[#3B82F6] px-4 text-xs font-semibold text-white"
+                    className="h-9 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white hover:bg-blue-700"
                   >
                     Retry
                   </button>
@@ -948,15 +961,15 @@ export default function InventoryPage() {
             ) : (
               <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
                 {/* Sample Stocks Table */}
-                <section className="rounded-xl border border-[#1F2937] bg-[#131A29]">
-                  <div className="flex items-center justify-between border-b border-[#1F2937] px-5 py-4">
+                <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
+                  <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
                     <div className="flex items-center gap-2">
-                      <Pill className="h-4 w-4 text-[#3B82F6]" />
-                      <h3 className="text-sm font-semibold text-white">
+                      <Pill className="h-4 w-4 text-blue-600" />
+                      <h3 className="text-sm font-semibold text-slate-900">
                         Sample Medicine Stocks
                       </h3>
                     </div>
-                    <span className="text-xs text-slate-400 tabular-nums">
+                    <span className="text-xs text-slate-500 tabular-nums">
                       {mpoStocks?.sample_stocks.length ?? 0} items
                     </span>
                   </div>
@@ -969,29 +982,29 @@ export default function InventoryPage() {
                     <div className="overflow-x-auto">
                       <table className="w-full border-collapse text-left text-sm">
                         <thead>
-                          <tr className="border-b border-[#1F2937] bg-[#0B0F19]/40 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                          <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                             <th className="px-5 py-2.5">Medicine</th>
                             <th className="px-4 py-2.5 text-right">Allocated</th>
                             <th className="px-5 py-2.5 text-right">Available</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#1F2937]">
+                        <tbody className="divide-y divide-slate-200">
                           {mpoStocks?.sample_stocks.map((item) => (
-                            <tr key={item.product_id}>
+                            <tr key={item.product_id} className="hover:bg-slate-50/80">
                               <td className="px-5 py-3">
-                                <p className="font-medium text-white">
+                                <p className="font-medium text-slate-900">
                                   {item.brand_name}
                                 </p>
-                                <p className="text-xs text-slate-400">
+                                <p className="text-xs text-slate-500">
                                   {[item.sap_material_code, item.strength_dosage]
                                     .filter(Boolean)
                                     .join(' · ')}
                                 </p>
                               </td>
-                              <td className="px-4 py-3 text-right text-slate-300 tabular-nums">
+                              <td className="px-4 py-3 text-right text-slate-600 tabular-nums">
                                 {item.allocated_qty.toLocaleString()}
                               </td>
-                              <td className="px-5 py-3 text-right font-semibold text-[#10B981] tabular-nums">
+                              <td className="px-5 py-3 text-right font-semibold text-emerald-700 tabular-nums">
                                 {item.available_qty.toLocaleString()}
                               </td>
                             </tr>
@@ -1003,15 +1016,15 @@ export default function InventoryPage() {
                 </section>
 
                 {/* Promotional Gift Stocks Table */}
-                <section className="rounded-xl border border-[#1F2937] bg-[#131A29]">
-                  <div className="flex items-center justify-between border-b border-[#1F2937] px-5 py-4">
+                <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
+                  <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
                     <div className="flex items-center gap-2">
-                      <Gift className="h-4 w-4 text-[#F59E0B]" />
-                      <h3 className="text-sm font-semibold text-white">
+                      <Gift className="h-4 w-4 text-amber-600" />
+                      <h3 className="text-sm font-semibold text-slate-900">
                         Promotional Gift Stocks
                       </h3>
                     </div>
-                    <span className="text-xs text-slate-400 tabular-nums">
+                    <span className="text-xs text-slate-500 tabular-nums">
                       {mpoStocks?.gift_stocks.length ?? 0} items
                     </span>
                   </div>
@@ -1024,29 +1037,29 @@ export default function InventoryPage() {
                     <div className="overflow-x-auto">
                       <table className="w-full border-collapse text-left text-sm">
                         <thead>
-                          <tr className="border-b border-[#1F2937] bg-[#0B0F19]/40 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                          <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                             <th className="px-5 py-2.5">Promotional Item</th>
                             <th className="px-4 py-2.5 text-right">Available</th>
                             <th className="px-5 py-2.5 text-right">Updated</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#1F2937]">
+                        <tbody className="divide-y divide-slate-200">
                           {mpoStocks?.gift_stocks.map((item) => (
-                            <tr key={item.gift_id}>
+                            <tr key={item.gift_id} className="hover:bg-slate-50/80">
                               <td className="px-5 py-3">
-                                <p className="font-medium text-white">
+                                <p className="font-medium text-slate-900">
                                   {item.gift_name}
                                 </p>
-                                <p className="text-xs text-slate-400">
+                                <p className="text-xs text-slate-500">
                                   {[item.gift_code, item.unit]
                                     .filter(Boolean)
                                     .join(' · ')}
                                 </p>
                               </td>
-                              <td className="px-4 py-3 text-right font-semibold text-[#10B981] tabular-nums">
+                              <td className="px-4 py-3 text-right font-semibold text-emerald-700 tabular-nums">
                                 {item.available_qty.toLocaleString()}
                               </td>
-                              <td className="px-5 py-3 text-right text-xs text-slate-400">
+                              <td className="px-5 py-3 text-right text-xs text-slate-500">
                                 {formatDateShort(item.updated_at)}
                               </td>
                             </tr>
@@ -1065,7 +1078,7 @@ export default function InventoryPage() {
       {/* Add / Edit Medicine Modal */}
       {productModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
           role="dialog"
           aria-modal="true"
           onClick={() => {
@@ -1073,18 +1086,18 @@ export default function InventoryPage() {
           }}
         >
           <div
-            className="w-full max-w-lg rounded-xl border border-[#1F2937] bg-[#131A29] p-6"
+            className="w-full max-w-lg rounded-xl border border-slate-200 bg-white p-6 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between border-b border-[#1F2937] pb-4">
-              <h3 className="text-base font-semibold text-white">
+            <div className="flex items-start justify-between border-b border-slate-200 pb-4">
+              <h3 className="text-base font-semibold text-slate-900">
                 {editingProduct ? 'Edit Sample Medicine' : 'Add Sample Medicine'}
               </h3>
               <button
                 type="button"
                 disabled={submittingProduct}
                 onClick={() => setProductModalOpen(false)}
-                className="rounded p-1 text-slate-400 hover:text-white"
+                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1093,7 +1106,7 @@ export default function InventoryPage() {
             <form onSubmit={handleSaveProduct} className="mt-4 space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300">
+                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600">
                     SAP Material Code *
                   </label>
                   <input
@@ -1102,12 +1115,12 @@ export default function InventoryPage() {
                     onChange={(e) => setSapMaterialCode(e.target.value)}
                     disabled={submittingProduct}
                     placeholder="e.g., MAT-10025"
-                    className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 text-sm text-white outline-none focus:border-[#3B82F6]"
+                    className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     required
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300">
+                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600">
                     Brand Name *
                   </label>
                   <input
@@ -1116,7 +1129,7 @@ export default function InventoryPage() {
                     onChange={(e) => setBrandName(e.target.value)}
                     disabled={submittingProduct}
                     placeholder="e.g., Napa Extend"
-                    className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 text-sm text-white outline-none focus:border-[#3B82F6]"
+                    className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     required
                   />
                 </div>
@@ -1124,7 +1137,7 @@ export default function InventoryPage() {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300">
+                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600">
                     Generic Name *
                   </label>
                   <input
@@ -1133,12 +1146,12 @@ export default function InventoryPage() {
                     onChange={(e) => setGenericName(e.target.value)}
                     disabled={submittingProduct}
                     placeholder="e.g., Paracetamol"
-                    className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 text-sm text-white outline-none focus:border-[#3B82F6]"
+                    className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     required
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300">
+                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600">
                     Strength / Dosage *
                   </label>
                   <input
@@ -1147,14 +1160,14 @@ export default function InventoryPage() {
                     onChange={(e) => setStrengthDosage(e.target.value)}
                     disabled={submittingProduct}
                     placeholder="e.g., 665 mg Tablet"
-                    className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 text-sm text-white outline-none focus:border-[#3B82F6]"
+                    className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300">
+                <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600">
                   Therapeutic Class *
                 </label>
                 <input
@@ -1163,39 +1176,39 @@ export default function InventoryPage() {
                   onChange={(e) => setTherapeuticClass(e.target.value)}
                   disabled={submittingProduct}
                   placeholder="e.g., Analgesic & Antipyretic"
-                  className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 text-sm text-white outline-none focus:border-[#3B82F6]"
+                  className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   required
                 />
               </div>
 
-              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[#1F2937] bg-[#0B0F19]/60 px-3.5 py-2.5 text-sm">
-                <span className="text-slate-200">Active in Catalog</span>
+              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm">
+                <span className="font-medium text-slate-700">Active in Catalog</span>
                 <input
                   type="checkbox"
                   checked={productActive}
                   onChange={(e) => setProductActive(e.target.checked)}
                   disabled={submittingProduct}
-                  className="h-4 w-4 rounded border-[#1F2937] bg-[#0B0F19] text-[#10B981]"
+                  className="h-4 w-4 rounded border-slate-300 text-emerald-600"
                 />
               </label>
 
               {productFormError && (
-                <p className="text-xs text-[#EF4444]">{productFormError}</p>
+                <p className="text-xs text-red-600">{productFormError}</p>
               )}
 
-              <div className="flex justify-end gap-2.5 border-t border-[#1F2937] pt-4">
+              <div className="flex justify-end gap-2.5 border-t border-slate-200 pt-4">
                 <button
                   type="button"
                   disabled={submittingProduct}
                   onClick={() => setProductModalOpen(false)}
-                  className="h-9 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-4 text-xs font-medium text-slate-300"
+                  className="h-9 rounded-lg border border-slate-300 bg-white px-4 text-xs font-medium text-slate-700 hover:bg-slate-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submittingProduct}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#3B82F6] px-4 text-xs font-semibold text-white hover:bg-blue-600 disabled:opacity-50"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                 >
                   {submittingProduct && (
                     <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
@@ -1211,7 +1224,7 @@ export default function InventoryPage() {
       {/* Add / Edit Promotional Item Modal */}
       {giftModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
           role="dialog"
           aria-modal="true"
           onClick={() => {
@@ -1219,18 +1232,18 @@ export default function InventoryPage() {
           }}
         >
           <div
-            className="w-full max-w-lg rounded-xl border border-[#1F2937] bg-[#131A29] p-6"
+            className="w-full max-w-lg rounded-xl border border-slate-200 bg-white p-6 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between border-b border-[#1F2937] pb-4">
-              <h3 className="text-base font-semibold text-white">
+            <div className="flex items-start justify-between border-b border-slate-200 pb-4">
+              <h3 className="text-base font-semibold text-slate-900">
                 {editingGift ? 'Edit Promotional Item' : 'Add Promotional Item'}
               </h3>
               <button
                 type="button"
                 disabled={submittingGift}
                 onClick={() => setGiftModalOpen(false)}
-                className="rounded p-1 text-slate-400 hover:text-white"
+                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1239,7 +1252,7 @@ export default function InventoryPage() {
             <form onSubmit={handleSaveGift} className="mt-4 space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300">
+                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600">
                     Gift Code *
                   </label>
                   <input
@@ -1248,19 +1261,19 @@ export default function InventoryPage() {
                     onChange={(e) => setGiftCode(e.target.value)}
                     disabled={submittingGift}
                     placeholder="e.g., GIFT-201"
-                    className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 text-sm text-white outline-none focus:border-[#3B82F6]"
+                    className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     required
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300">
+                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600">
                     Unit *
                   </label>
                   <select
                     value={giftUnit}
                     onChange={(e) => setGiftUnit(e.target.value)}
                     disabled={submittingGift}
-                    className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 text-sm text-white outline-none focus:border-[#3B82F6]"
+                    className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   >
                     {UNIT_OPTIONS.map((unit) => (
                       <option key={unit} value={unit}>
@@ -1272,7 +1285,7 @@ export default function InventoryPage() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300">
+                <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600">
                   Gift Name *
                 </label>
                 <input
@@ -1281,13 +1294,13 @@ export default function InventoryPage() {
                   onChange={(e) => setGiftName(e.target.value)}
                   disabled={submittingGift}
                   placeholder="e.g., Clinical Desk Pad & Pen Set"
-                  className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 text-sm text-white outline-none focus:border-[#3B82F6]"
+                  className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   required
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300">
+                <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600">
                   Category *
                 </label>
                 <input
@@ -1296,39 +1309,39 @@ export default function InventoryPage() {
                   onChange={(e) => setGiftCategory(e.target.value)}
                   disabled={submittingGift}
                   placeholder="e.g., Stationery, Medical Literature, Clinic Aid"
-                  className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 text-sm text-white outline-none focus:border-[#3B82F6]"
+                  className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   required
                 />
               </div>
 
-              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[#1F2937] bg-[#0B0F19]/60 px-3.5 py-2.5 text-sm">
-                <span className="text-slate-200">Active Item</span>
+              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm">
+                <span className="font-medium text-slate-700">Active Item</span>
                 <input
                   type="checkbox"
                   checked={giftActive}
                   onChange={(e) => setGiftActive(e.target.checked)}
                   disabled={submittingGift}
-                  className="h-4 w-4 rounded border-[#1F2937] bg-[#0B0F19] text-[#10B981]"
+                  className="h-4 w-4 rounded border-slate-300 text-emerald-600"
                 />
               </label>
 
               {giftFormError && (
-                <p className="text-xs text-[#EF4444]">{giftFormError}</p>
+                <p className="text-xs text-red-600">{giftFormError}</p>
               )}
 
-              <div className="flex justify-end gap-2.5 border-t border-[#1F2937] pt-4">
+              <div className="flex justify-end gap-2.5 border-t border-slate-200 pt-4">
                 <button
                   type="button"
                   disabled={submittingGift}
                   onClick={() => setGiftModalOpen(false)}
-                  className="h-9 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-4 text-xs font-medium text-slate-300"
+                  className="h-9 rounded-lg border border-slate-300 bg-white px-4 text-xs font-medium text-slate-700 hover:bg-slate-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submittingGift}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#3B82F6] px-4 text-xs font-semibold text-white hover:bg-blue-600 disabled:opacity-50"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                 >
                   {submittingGift && (
                     <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
@@ -1344,7 +1357,7 @@ export default function InventoryPage() {
       {/* Allocate Stock Modal */}
       {allocateModalOpen && selectedMpo && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
           role="dialog"
           aria-modal="true"
           onClick={() => {
@@ -1352,15 +1365,15 @@ export default function InventoryPage() {
           }}
         >
           <div
-            className="w-full max-w-md rounded-xl border border-[#1F2937] bg-[#131A29] p-6"
+            className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between border-b border-[#1F2937] pb-4">
+            <div className="flex items-start justify-between border-b border-slate-200 pb-4">
               <div>
-                <h3 className="text-base font-semibold text-white">
+                <h3 className="text-base font-semibold text-slate-900">
                   Allocate Stock to MPO
                 </h3>
-                <p className="mt-0.5 text-xs text-slate-400">
+                <p className="mt-0.5 text-xs text-slate-500">
                   {selectedMpo.full_name} ({selectedMpo.sap_employee_code})
                 </p>
               </div>
@@ -1368,7 +1381,7 @@ export default function InventoryPage() {
                 type="button"
                 disabled={submittingAllocate}
                 onClick={() => setAllocateModalOpen(false)}
-                className="rounded p-1 text-slate-400 hover:text-white"
+                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1376,7 +1389,7 @@ export default function InventoryPage() {
 
             <form onSubmit={handleAllocateSubmit} className="mt-4 space-y-4">
               <div>
-                <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300">
+                <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600">
                   Item Type
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -1388,11 +1401,11 @@ export default function InventoryPage() {
                     }}
                     className={`flex h-10 items-center justify-center gap-2 rounded-lg border text-xs font-semibold transition-colors ${
                       allocateType === 'SAMPLE'
-                        ? 'border-[#3B82F6] bg-[#3B82F6]/15 text-white'
-                        : 'border-[#1F2937] bg-[#0B0F19] text-slate-400'
+                        ? 'border-blue-300 bg-blue-50 text-blue-700'
+                        : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
                     }`}
                   >
-                    <Pill className="h-3.5 w-3.5 text-[#3B82F6]" />
+                    <Pill className="h-3.5 w-3.5 text-blue-600" />
                     <span>Sample Medicine</span>
                   </button>
 
@@ -1404,18 +1417,18 @@ export default function InventoryPage() {
                     }}
                     className={`flex h-10 items-center justify-center gap-2 rounded-lg border text-xs font-semibold transition-colors ${
                       allocateType === 'GIFT'
-                        ? 'border-[#F59E0B] bg-[#F59E0B]/15 text-white'
-                        : 'border-[#1F2937] bg-[#0B0F19] text-slate-400'
+                        ? 'border-amber-300 bg-amber-50 text-amber-800'
+                        : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
                     }`}
                   >
-                    <Gift className="h-3.5 w-3.5 text-[#F59E0B]" />
+                    <Gift className="h-3.5 w-3.5 text-amber-600" />
                     <span>Promotional Gift</span>
                   </button>
                 </div>
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300">
+                <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600">
                   {allocateType === 'SAMPLE'
                     ? 'Select Medicine *'
                     : 'Select Promotional Item *'}
@@ -1424,7 +1437,7 @@ export default function InventoryPage() {
                   value={allocateItemId}
                   onChange={(e) => setAllocateItemId(e.target.value)}
                   disabled={submittingAllocate}
-                  className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 text-sm text-white outline-none focus:border-[#3B82F6]"
+                  className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   required
                 >
                   <option value="">Choose an item...</option>
@@ -1447,7 +1460,7 @@ export default function InventoryPage() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300">
+                <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600">
                   Quantity *
                 </label>
                 <input
@@ -1458,28 +1471,28 @@ export default function InventoryPage() {
                   onChange={(e) => setAllocateQty(e.target.value)}
                   disabled={submittingAllocate}
                   placeholder="Enter quantity (> 0)"
-                  className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 text-sm text-white outline-none focus:border-[#3B82F6]"
+                  className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   required
                 />
               </div>
 
               {allocateError && (
-                <p className="text-xs text-[#EF4444]">{allocateError}</p>
+                <p className="text-xs text-red-600">{allocateError}</p>
               )}
 
-              <div className="flex justify-end gap-2.5 border-t border-[#1F2937] pt-4">
+              <div className="flex justify-end gap-2.5 border-t border-slate-200 pt-4">
                 <button
                   type="button"
                   disabled={submittingAllocate}
                   onClick={() => setAllocateModalOpen(false)}
-                  className="h-9 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-4 text-xs font-medium text-slate-300"
+                  className="h-9 rounded-lg border border-slate-300 bg-white px-4 text-xs font-medium text-slate-700 hover:bg-slate-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submittingAllocate}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#3B82F6] px-4 text-xs font-semibold text-white hover:bg-blue-600 disabled:opacity-50"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                 >
                   {submittingAllocate && (
                     <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />

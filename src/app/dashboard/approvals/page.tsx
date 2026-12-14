@@ -23,6 +23,7 @@ import { ApiError, doctorsApi } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { PendingDoctor } from '@/types/dashboard';
 
+// Doctor verification queue with nameplate zoom and rejection modal
 export default function DoctorApprovalsPage() {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const [doctors, setDoctors] = useState<PendingDoctor[]>([]);
@@ -191,21 +192,21 @@ export default function DoctorApprovalsPage() {
     >
       <div className="space-y-5">
         {/* Search and count toolbar */}
-        <div className="flex flex-col gap-3 rounded-xl border border-[#1F2937] bg-[#131A29] p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
           <div className="relative w-full sm:max-w-md">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by doctor name, BMDC reg no, or MPO..."
-              className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] pl-10 pr-8 text-sm text-white placeholder-slate-500 outline-none transition-colors focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]"
+              className="h-10 w-full rounded-lg border border-slate-300 bg-white pl-10 pr-8 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-white"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-slate-700"
                 aria-label="Clear search"
               >
                 <X className="h-3.5 w-3.5" />
@@ -213,8 +214,8 @@ export default function DoctorApprovalsPage() {
             )}
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-slate-400">
-            <span className="rounded-md border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-2.5 py-1 font-semibold text-[#F59E0B] tabular-nums">
+          <div className="flex items-center gap-2 text-xs text-slate-500">
+            <span className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 font-semibold text-amber-700 tabular-nums">
               {filteredDoctors.length} Pending
             </span>
             {searchQuery && doctors.length !== filteredDoctors.length && (
@@ -229,42 +230,42 @@ export default function DoctorApprovalsPage() {
             {Array.from({ length: 4 }).map((_, idx) => (
               <div
                 key={idx}
-                className="h-56 animate-pulse rounded-xl border border-[#1F2937] bg-[#131A29] p-5"
+                className="h-56 animate-pulse rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
               />
             ))}
           </div>
         ) : error && doctors.length === 0 ? (
-          <div className="rounded-xl border border-[#EF4444]/30 bg-[#131A29] p-6">
+          <div className="rounded-xl border border-red-200 bg-white p-6 shadow-sm">
             <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
               <div className="flex items-start gap-3">
-                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#EF4444]" />
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
                 <div>
-                  <h2 className="text-sm font-semibold text-white">
+                  <h2 className="text-sm font-semibold text-slate-900">
                     Could not load pending doctor requests
                   </h2>
-                  <p className="mt-1 text-sm text-slate-400">{error}</p>
+                  <p className="mt-1 text-sm text-slate-600">{error}</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => void fetchPendingDoctors(false)}
-                className="inline-flex h-9 shrink-0 items-center rounded-lg bg-[#3B82F6] px-4 text-sm font-medium text-white hover:bg-blue-600"
+                className="inline-flex h-9 shrink-0 items-center rounded-lg bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700"
               >
                 Retry
               </button>
             </div>
           </div>
         ) : filteredDoctors.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-[#1F2937] bg-[#131A29] px-6 py-14 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[#10B981]/30 bg-[#10B981]/10 text-[#10B981]">
+          <div className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white px-6 py-14 text-center shadow-sm">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600">
               <CheckCircle2 className="h-6 w-6" />
             </div>
-            <h2 className="mt-4 text-base font-semibold text-white">
+            <h2 className="mt-4 text-base font-semibold text-slate-900">
               {searchQuery
                 ? 'No matching pending doctors'
                 : 'No pending doctor approvals'}
             </h2>
-            <p className="mt-1 max-w-md text-sm text-slate-400">
+            <p className="mt-1 max-w-md text-sm text-slate-500">
               {searchQuery
                 ? 'Try searching with another doctor name, BMDC registration number, or MPO name.'
                 : 'All submitted doctor requests have been reviewed.'}
@@ -278,28 +279,28 @@ export default function DoctorApprovalsPage() {
               return (
                 <article
                   key={doctor.doctor_id}
-                  className="flex flex-col justify-between rounded-xl border border-[#1F2937] bg-[#131A29] p-5 transition-colors hover:border-slate-700"
+                  className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-colors hover:border-slate-300"
                 >
                   <div>
                     {/* Header with Name, Badges, and Photo Thumbnail */}
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="text-base font-semibold text-white">
+                          <h2 className="text-base font-semibold text-slate-900">
                             {doctor.doctor_name}
                           </h2>
-                          <span className="rounded border border-[#3B82F6]/40 bg-[#3B82F6]/10 px-2 py-0.5 text-[11px] font-semibold text-[#3B82F6]">
+                          <span className="rounded border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
                             Cat: {doctor.category}
                           </span>
                         </div>
 
-                        <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-300">
-                          <Award className="h-3.5 w-3.5 shrink-0 text-[#F59E0B]" />
+                        <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-slate-700">
+                          <Award className="h-3.5 w-3.5 shrink-0 text-amber-600" />
                           <span>BMDC Reg: {doctor.bmdc_reg_no}</span>
                         </p>
 
-                        <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-400">
-                          <Stethoscope className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+                        <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-600">
+                          <Stethoscope className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                           <span>
                             {doctor.degree} · {doctor.specialty}
                           </span>
@@ -312,7 +313,7 @@ export default function DoctorApprovalsPage() {
                           <button
                             type="button"
                             onClick={() => openZoomModal(doctor)}
-                            className="group relative block h-20 w-28 overflow-hidden rounded-lg border border-[#1F2937] bg-[#0B0F19] transition-colors hover:border-[#3B82F6]"
+                            className="group relative block h-20 w-28 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 transition-colors hover:border-blue-500"
                             title="Click to inspect nameplate photo"
                           >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -321,13 +322,13 @@ export default function DoctorApprovalsPage() {
                               alt={`${doctor.doctor_name} nameplate`}
                               className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
                             />
-                            <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-black/70 py-0.5 text-[10px] font-medium text-slate-200">
-                              <ZoomIn className="h-3 w-3 text-[#3B82F6]" />
+                            <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-slate-900/75 py-0.5 text-[10px] font-medium text-white">
+                              <ZoomIn className="h-3 w-3 text-blue-300" />
                               Zoom
                             </span>
                           </button>
                         ) : (
-                          <div className="flex h-20 w-28 flex-col items-center justify-center rounded-lg border border-[#1F2937] bg-[#0B0F19] text-slate-500">
+                          <div className="flex h-20 w-28 flex-col items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-400">
                             <ImageOff className="h-4 w-4" />
                             <span className="mt-1 text-[10px]">No photo</span>
                           </div>
@@ -336,12 +337,12 @@ export default function DoctorApprovalsPage() {
                     </div>
 
                     {/* Chamber & Submission Details */}
-                    <div className="mt-4 grid grid-cols-1 gap-2.5 rounded-lg border border-[#1F2937] bg-[#0B0F19]/60 p-3.5 text-xs sm:grid-cols-2">
+                    <div className="mt-4 grid grid-cols-1 gap-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-xs sm:grid-cols-2">
                       <div className="sm:col-span-2">
                         <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
                           Chamber Address
                         </span>
-                        <p className="mt-0.5 flex items-start gap-1.5 text-slate-200">
+                        <p className="mt-0.5 flex items-start gap-1.5 text-slate-700">
                           <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
                           <span>
                             {doctor.chamber_name ? `${doctor.chamber_name} — ` : ''}
@@ -354,8 +355,8 @@ export default function DoctorApprovalsPage() {
                         <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
                           GPS Coordinates
                         </span>
-                        <p className="mt-0.5 flex items-center gap-1.5 font-mono text-[11px] text-slate-300">
-                          <Navigation className="h-3 w-3 shrink-0 text-[#3B82F6]" />
+                        <p className="mt-0.5 flex items-center gap-1.5 font-mono text-[11px] text-slate-700">
+                          <Navigation className="h-3 w-3 shrink-0 text-blue-600" />
                           <span>
                             {formatCoordinates(doctor.latitude, doctor.longitude)}
                           </span>
@@ -366,7 +367,7 @@ export default function DoctorApprovalsPage() {
                         <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
                           Submitted By
                         </span>
-                        <p className="mt-0.5 flex items-center gap-1.5 text-slate-300">
+                        <p className="mt-0.5 flex items-center gap-1.5 text-slate-700">
                           <User className="h-3 w-3 shrink-0 text-slate-400" />
                           <span className="truncate">
                             {doctor.submitted_by_mpo || 'MPO'}
@@ -380,12 +381,12 @@ export default function DoctorApprovalsPage() {
                   </div>
 
                   {/* Action Buttons */}
-                  <div className="mt-4 flex items-center justify-end gap-2.5 border-t border-[#1F2937] pt-4">
+                  <div className="mt-4 flex items-center justify-end gap-2.5 border-t border-slate-200 pt-4">
                     <button
                       type="button"
                       disabled={isBusy}
                       onClick={() => openRejectModal(doctor)}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#EF4444]/40 bg-[#EF4444]/10 px-3.5 text-xs font-semibold text-[#EF4444] transition-colors hover:bg-[#EF4444] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3.5 text-xs font-semibold text-red-700 transition-colors hover:bg-red-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <X className="h-3.5 w-3.5" />
                       <span>Reject</span>
@@ -395,7 +396,7 @@ export default function DoctorApprovalsPage() {
                       type="button"
                       disabled={isBusy}
                       onClick={() => void handleApprove(doctor)}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#10B981] px-4 text-xs font-semibold text-white transition-colors hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {isBusy ? (
                         <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
@@ -415,22 +416,22 @@ export default function DoctorApprovalsPage() {
       {/* Nameplate Photo Zoom Modal */}
       {zoomDoctor && zoomDoctor.nameplate_photo_url && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
           role="dialog"
           aria-modal="true"
           onClick={() => setZoomDoctor(null)}
         >
           <div
-            className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-[#1F2937] bg-[#131A29]"
+            className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Toolbar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1F2937] px-5 py-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-3.5">
               <div className="min-w-0">
-                <h3 className="truncate text-sm font-semibold text-white">
+                <h3 className="truncate text-sm font-semibold text-slate-900">
                   {zoomDoctor.doctor_name} — Nameplate Photo
                 </h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-slate-500">
                   BMDC Reg: {zoomDoctor.bmdc_reg_no}
                 </p>
               </div>
@@ -441,14 +442,14 @@ export default function DoctorApprovalsPage() {
                   onClick={() =>
                     setZoomScale((s) => Math.max(0.5, Number((s - 0.25).toFixed(2))))
                   }
-                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-2.5 text-xs font-medium text-slate-200 hover:border-slate-600"
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                   title="Zoom Out"
                 >
                   <ZoomOut className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Zoom Out</span>
                 </button>
 
-                <span className="min-w-[48px] text-center text-xs font-semibold text-slate-300 tabular-nums">
+                <span className="min-w-[48px] text-center text-xs font-semibold text-slate-700 tabular-nums">
                   {Math.round(zoomScale * 100)}%
                 </span>
 
@@ -457,7 +458,7 @@ export default function DoctorApprovalsPage() {
                   onClick={() =>
                     setZoomScale((s) => Math.min(3, Number((s + 0.25).toFixed(2))))
                   }
-                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-2.5 text-xs font-medium text-slate-200 hover:border-slate-600"
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                   title="Zoom In"
                 >
                   <ZoomIn className="h-3.5 w-3.5" />
@@ -467,7 +468,7 @@ export default function DoctorApprovalsPage() {
                 <button
                   type="button"
                   onClick={() => setZoomScale(1)}
-                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-2.5 text-xs font-medium text-slate-200 hover:border-slate-600"
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                   title="Reset Zoom"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
@@ -477,7 +478,7 @@ export default function DoctorApprovalsPage() {
                 <button
                   type="button"
                   onClick={() => setZoomDoctor(null)}
-                  className="ml-1 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#1F2937] bg-[#0B0F19] text-slate-400 hover:text-white"
+                  className="ml-1 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-900"
                   aria-label="Close photo preview"
                 >
                   <X className="h-4 w-4" />
@@ -486,7 +487,7 @@ export default function DoctorApprovalsPage() {
             </div>
 
             {/* Scrollable Zoom Canvas */}
-            <div className="flex flex-1 items-center justify-center overflow-auto bg-[#0B0F19] p-6">
+            <div className="flex flex-1 items-center justify-center overflow-auto bg-slate-100 p-6">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={zoomDoctor.nameplate_photo_url}
@@ -495,7 +496,7 @@ export default function DoctorApprovalsPage() {
                   transform: `scale(${zoomScale})`,
                   transformOrigin: 'center center',
                 }}
-                className="max-h-[65vh] rounded-lg border border-[#1F2937] object-contain transition-transform duration-150"
+                className="max-h-[65vh] rounded-lg border border-slate-200 bg-white object-contain shadow-sm transition-transform duration-150"
               />
             </div>
           </div>
@@ -505,7 +506,7 @@ export default function DoctorApprovalsPage() {
       {/* Reject Doctor Modal */}
       {rejectTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
           role="dialog"
           aria-modal="true"
           onClick={() => {
@@ -513,15 +514,15 @@ export default function DoctorApprovalsPage() {
           }}
         >
           <div
-            className="w-full max-w-md rounded-xl border border-[#1F2937] bg-[#131A29] p-6"
+            className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-3 border-b border-[#1F2937] pb-4">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-4">
               <div>
-                <h3 className="text-base font-semibold text-white">
+                <h3 className="text-base font-semibold text-slate-900">
                   Reject Doctor Request
                 </h3>
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="mt-1 text-xs text-slate-500">
                   {rejectTarget.doctor_name} (BMDC: {rejectTarget.bmdc_reg_no})
                 </p>
               </div>
@@ -529,7 +530,7 @@ export default function DoctorApprovalsPage() {
                 type="button"
                 disabled={processingId !== null}
                 onClick={() => setRejectTarget(null)}
-                className="rounded p-1 text-slate-400 hover:text-white"
+                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                 aria-label="Close reject dialog"
               >
                 <X className="h-4 w-4" />
@@ -540,7 +541,7 @@ export default function DoctorApprovalsPage() {
               <div>
                 <label
                   htmlFor="rejection-reason"
-                  className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300"
+                  className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600"
                 >
                   Rejection Reason
                 </label>
@@ -551,10 +552,10 @@ export default function DoctorApprovalsPage() {
                   onChange={(e) => setRejectionReason(e.target.value)}
                   disabled={processingId !== null}
                   placeholder="e.g., Blurry nameplate photo, BMDC number mismatch, or duplicate chamber entry..."
-                  className="w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] p-3 text-sm text-white placeholder-slate-500 outline-none focus:border-[#EF4444] focus:ring-1 focus:ring-[#EF4444]"
+                  className="w-full rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/20"
                 />
                 {rejectError && (
-                  <p className="mt-1.5 text-xs text-[#EF4444]">{rejectError}</p>
+                  <p className="mt-1.5 text-xs text-red-600">{rejectError}</p>
                 )}
               </div>
 
@@ -563,14 +564,14 @@ export default function DoctorApprovalsPage() {
                   type="button"
                   disabled={processingId !== null}
                   onClick={() => setRejectTarget(null)}
-                  className="h-9 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-4 text-xs font-medium text-slate-300 hover:text-white"
+                  className="h-9 rounded-lg border border-slate-300 bg-white px-4 text-xs font-medium text-slate-700 hover:bg-slate-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={processingId !== null}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#EF4444] px-4 text-xs font-semibold text-white hover:bg-red-600 disabled:opacity-50"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-red-600 px-4 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
                 >
                   {processingId !== null && (
                     <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />

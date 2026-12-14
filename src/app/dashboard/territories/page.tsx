@@ -18,6 +18,7 @@ import { ApiError, territoriesApi, usersApi } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { AdminUser, Territory } from '@/types/admin';
 
+// Admin-only territory hierarchy and manager assignment console
 export default function TerritoriesPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
@@ -190,21 +191,21 @@ export default function TerritoriesPage() {
     >
       <div className="space-y-5">
         {/* Toolbar */}
-        <div className="flex flex-col gap-3 rounded-xl border border-[#1F2937] bg-[#131A29] p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
           <div className="relative w-full sm:max-w-md">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search territory, area, region, or manager..."
-              className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] pl-10 pr-8 text-sm text-white placeholder-slate-500 outline-none focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6]"
+              className="h-10 w-full rounded-lg border border-slate-300 bg-white pl-10 pr-8 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
                 aria-label="Clear search"
               >
                 <X className="h-3.5 w-3.5" />
@@ -213,13 +214,13 @@ export default function TerritoriesPage() {
           </div>
 
           <div className="flex items-center justify-between gap-3 sm:justify-end">
-            <span className="rounded-md border border-[#1F2937] bg-[#0B0F19] px-2.5 py-1 text-xs font-medium text-slate-300 tabular-nums">
+            <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 tabular-nums">
               {filteredTerritories.length} Territories
             </span>
             <button
               type="button"
               onClick={openCreateModal}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#3B82F6] px-4 text-xs font-semibold text-white transition-colors hover:bg-blue-600"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-blue-700"
             >
               <Plus className="h-4 w-4" />
               <span>New Territory</span>
@@ -229,32 +230,32 @@ export default function TerritoriesPage() {
 
         {/* Content */}
         {loading && territories.length === 0 ? (
-          <div className="h-80 animate-pulse rounded-xl border border-[#1F2937] bg-[#131A29]" />
+          <div className="h-80 animate-pulse rounded-xl border border-slate-200 bg-white shadow-sm" />
         ) : error && territories.length === 0 ? (
-          <div className="rounded-xl border border-[#EF4444]/30 bg-[#131A29] p-6">
+          <div className="rounded-xl border border-red-200 bg-white p-6 shadow-sm">
             <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
               <div className="flex items-start gap-3">
-                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#EF4444]" />
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
                 <div>
-                  <h2 className="text-sm font-semibold text-white">
+                  <h2 className="text-sm font-semibold text-slate-900">
                     Unable to load territories
                   </h2>
-                  <p className="mt-1 text-sm text-slate-400">{error}</p>
+                  <p className="mt-1 text-sm text-slate-600">{error}</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => void fetchTerritories(false)}
-                className="inline-flex h-9 shrink-0 items-center rounded-lg bg-[#3B82F6] px-4 text-sm font-medium text-white hover:bg-blue-600"
+                className="inline-flex h-9 shrink-0 items-center rounded-lg bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700"
               >
                 Retry
               </button>
             </div>
           </div>
         ) : filteredTerritories.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-[#1F2937] bg-[#131A29] px-6 py-14 text-center">
-            <MapPin className="h-8 w-8 text-slate-600" />
-            <p className="mt-3 text-sm font-medium text-slate-300">
+          <div className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white px-6 py-14 text-center shadow-sm">
+            <MapPin className="h-8 w-8 text-slate-400" />
+            <p className="mt-3 text-sm font-medium text-slate-800">
               {searchQuery ? 'No matching territories found' : 'No territories configured yet'}
             </p>
             <p className="mt-1 text-xs text-slate-500">
@@ -262,12 +263,12 @@ export default function TerritoriesPage() {
             </p>
           </div>
         ) : (
-          <section className="rounded-xl border border-[#1F2937] bg-[#131A29]">
+          <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
             {/* Desktop Table */}
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
-                  <tr className="border-b border-[#1F2937] bg-[#0B0F19]/40 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                     <th className="px-5 py-3">Territory Name</th>
                     <th className="px-4 py-3">Area</th>
                     <th className="px-4 py-3">Region</th>
@@ -276,27 +277,27 @@ export default function TerritoriesPage() {
                     <th className="px-5 py-3 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#1F2937]">
+                <tbody className="divide-y divide-slate-200">
                   {filteredTerritories.map((territory) => (
                     <tr
                       key={territory.territory_id}
-                      className="transition-colors hover:bg-[#0B0F19]/40"
+                      className="transition-colors hover:bg-slate-50/80"
                     >
-                      <td className="px-5 py-3.5 font-medium text-white">
+                      <td className="px-5 py-3.5 font-medium text-slate-900">
                         <span className="inline-flex items-center gap-2">
-                          <MapPin className="h-4 w-4 text-[#3B82F6]" />
+                          <MapPin className="h-4 w-4 text-blue-600" />
                           <span>{territory.territory_name}</span>
                         </span>
                       </td>
-                      <td className="px-4 py-3.5 text-slate-300">
+                      <td className="px-4 py-3.5 text-slate-600">
                         {territory.area_name || '—'}
                       </td>
-                      <td className="px-4 py-3.5 text-slate-300">
+                      <td className="px-4 py-3.5 text-slate-600">
                         {territory.region_name || '—'}
                       </td>
                       <td className="px-4 py-3.5">
                         {territory.manager_name ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-md border border-[#10B981]/30 bg-[#10B981]/10 px-2.5 py-1 text-xs font-medium text-[#10B981]">
+                          <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
                             <UserCheck className="h-3.5 w-3.5" />
                             <span>
                               {territory.manager_name}
@@ -306,21 +307,21 @@ export default function TerritoriesPage() {
                             </span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center rounded-md border border-[#F59E0B]/30 bg-[#F59E0B]/10 px-2.5 py-1 text-xs font-medium text-[#F59E0B]">
+                          <span className="inline-flex items-center rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">
                             Unassigned
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-3.5 text-right font-medium text-slate-200 tabular-nums">
+                      <td className="px-4 py-3.5 text-right font-medium text-slate-700 tabular-nums">
                         {territory.mpo_count.toLocaleString()}
                       </td>
                       <td className="px-5 py-3.5 text-right">
                         <button
                           type="button"
                           onClick={() => openEditModal(territory)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-[#3B82F6] hover:text-white"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
                         >
-                          <Edit3 className="h-3.5 w-3.5 text-[#3B82F6]" />
+                          <Edit3 className="h-3.5 w-3.5 text-blue-600" />
                           <span>Edit / Assign Manager</span>
                         </button>
                       </td>
@@ -331,22 +332,22 @@ export default function TerritoriesPage() {
             </div>
 
             {/* Mobile Cards */}
-            <div className="divide-y divide-[#1F2937] md:hidden">
+            <div className="divide-y divide-slate-200 md:hidden">
               {filteredTerritories.map((territory) => (
                 <div key={territory.territory_id} className="space-y-3 p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <p className="text-sm font-semibold text-white">
+                      <p className="text-sm font-semibold text-slate-900">
                         {territory.territory_name}
                       </p>
-                      <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-400">
+                      <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
                         <Building2 className="h-3 w-3" />
                         <span>
                           {territory.area_name} · {territory.region_name}
                         </span>
                       </p>
                     </div>
-                    <span className="inline-flex items-center gap-1 rounded border border-[#1F2937] bg-[#0B0F19] px-2 py-0.5 text-xs text-slate-300 tabular-nums">
+                    <span className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-700 tabular-nums">
                       <Users className="h-3 w-3 text-slate-400" />
                       {territory.mpo_count}
                     </span>
@@ -354,11 +355,11 @@ export default function TerritoriesPage() {
 
                   <div className="flex items-center justify-between gap-2 pt-1">
                     {territory.manager_name ? (
-                      <span className="inline-flex items-center gap-1 rounded border border-[#10B981]/30 bg-[#10B981]/10 px-2 py-0.5 text-[11px] font-medium text-[#10B981]">
+                      <span className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
                         {territory.manager_name}
                       </span>
                     ) : (
-                      <span className="inline-flex items-center rounded border border-[#F59E0B]/30 bg-[#F59E0B]/10 px-2 py-0.5 text-[11px] font-medium text-[#F59E0B]">
+                      <span className="inline-flex items-center rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">
                         Unassigned
                       </span>
                     )}
@@ -366,9 +367,9 @@ export default function TerritoriesPage() {
                     <button
                       type="button"
                       onClick={() => openEditModal(territory)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-2.5 py-1.5 text-xs font-medium text-slate-200"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
                     >
-                      <Edit3 className="h-3 w-3 text-[#3B82F6]" />
+                      <Edit3 className="h-3 w-3 text-blue-600" />
                       <span>Edit / Assign</span>
                     </button>
                   </div>
@@ -382,7 +383,7 @@ export default function TerritoriesPage() {
       {/* Create / Edit Territory Modal */}
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
           role="dialog"
           aria-modal="true"
           onClick={() => {
@@ -390,15 +391,15 @@ export default function TerritoriesPage() {
           }}
         >
           <div
-            className="w-full max-w-lg rounded-xl border border-[#1F2937] bg-[#131A29] p-6"
+            className="w-full max-w-lg rounded-xl border border-slate-200 bg-white p-6 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-3 border-b border-[#1F2937] pb-4">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-4">
               <div>
-                <h3 className="text-base font-semibold text-white">
+                <h3 className="text-base font-semibold text-slate-900">
                   {editingTerritory ? 'Edit Territory & Manager' : 'Create Territory'}
                 </h3>
-                <p className="mt-0.5 text-xs text-slate-400">
+                <p className="mt-0.5 text-xs text-slate-500">
                   Configure hierarchy details and assign a reporting manager.
                 </p>
               </div>
@@ -406,7 +407,7 @@ export default function TerritoriesPage() {
                 type="button"
                 disabled={submitting}
                 onClick={() => setModalOpen(false)}
-                className="rounded p-1 text-slate-400 hover:text-white"
+                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                 aria-label="Close modal"
               >
                 <X className="h-4 w-4" />
@@ -417,7 +418,7 @@ export default function TerritoriesPage() {
               <div>
                 <label
                   htmlFor="territory-name"
-                  className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300"
+                  className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600"
                 >
                   Territory Name *
                 </label>
@@ -428,7 +429,7 @@ export default function TerritoriesPage() {
                   onChange={(e) => setTerritoryName(e.target.value)}
                   disabled={submitting}
                   placeholder="e.g., Dhanmondi-01"
-                  className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 text-sm text-white placeholder-slate-500 outline-none focus:border-[#3B82F6]"
+                  className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   required
                 />
               </div>
@@ -437,7 +438,7 @@ export default function TerritoriesPage() {
                 <div>
                   <label
                     htmlFor="area-name"
-                    className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300"
+                    className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600"
                   >
                     Area Name *
                   </label>
@@ -448,7 +449,7 @@ export default function TerritoriesPage() {
                     onChange={(e) => setAreaName(e.target.value)}
                     disabled={submitting}
                     placeholder="e.g., Dhaka South"
-                    className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 text-sm text-white placeholder-slate-500 outline-none focus:border-[#3B82F6]"
+                    className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     required
                   />
                 </div>
@@ -456,7 +457,7 @@ export default function TerritoriesPage() {
                 <div>
                   <label
                     htmlFor="region-name"
-                    className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300"
+                    className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600"
                   >
                     Region Name *
                   </label>
@@ -467,7 +468,7 @@ export default function TerritoriesPage() {
                     onChange={(e) => setRegionName(e.target.value)}
                     disabled={submitting}
                     placeholder="e.g., Dhaka Metro"
-                    className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 text-sm text-white placeholder-slate-500 outline-none focus:border-[#3B82F6]"
+                    className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     required
                   />
                 </div>
@@ -476,7 +477,7 @@ export default function TerritoriesPage() {
               <div>
                 <label
                   htmlFor="manager-select"
-                  className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300"
+                  className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600"
                 >
                   Assigned Manager
                 </label>
@@ -486,14 +487,14 @@ export default function TerritoriesPage() {
                   onChange={(e) => setManagerFilter(e.target.value)}
                   disabled={submitting}
                   placeholder="Filter managers by name or code..."
-                  className="mb-2 h-9 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 text-xs text-white placeholder-slate-500 outline-none focus:border-[#3B82F6]"
+                  className="mb-2 h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 />
                 <select
                   id="manager-select"
                   value={managerId}
                   onChange={(e) => setManagerId(e.target.value)}
                   disabled={submitting}
-                  className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 text-sm text-white outline-none focus:border-[#3B82F6]"
+                  className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 >
                   <option value="">Unassigned (No Manager)</option>
                   {filteredManagers.map((manager) => (
@@ -505,22 +506,22 @@ export default function TerritoriesPage() {
               </div>
 
               {formError && (
-                <p className="text-xs text-[#EF4444]">{formError}</p>
+                <p className="text-xs text-red-600">{formError}</p>
               )}
 
-              <div className="flex items-center justify-end gap-2.5 border-t border-[#1F2937] pt-4">
+              <div className="flex items-center justify-end gap-2.5 border-t border-slate-200 pt-4">
                 <button
                   type="button"
                   disabled={submitting}
                   onClick={() => setModalOpen(false)}
-                  className="h-9 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-4 text-xs font-medium text-slate-300 hover:text-white"
+                  className="h-9 rounded-lg border border-slate-300 bg-white px-4 text-xs font-medium text-slate-700 hover:bg-slate-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#3B82F6] px-4 text-xs font-semibold text-white hover:bg-blue-600 disabled:opacity-50"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                 >
                   {submitting && (
                     <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />

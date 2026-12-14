@@ -14,9 +14,9 @@ export default function HomePage() {
   }, [isAuthenticated, isLoading, router]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0B0F19]">
-      <div className="flex items-center gap-3 text-sm text-slate-400">
-        <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#3B82F6] border-t-transparent" />
+    <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC]">
+      <div className="flex items-center gap-3 text-sm text-slate-600">
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
         <span>Loading PharmaDCR Portal...</span>
       </div>
     </div>

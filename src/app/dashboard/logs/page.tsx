@@ -60,8 +60,8 @@ function PlatformBadge({ platform }: { platform: string }) {
     <span
       className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
         isApp
-          ? 'border-[#3B82F6]/40 bg-[#3B82F6]/15 text-[#3B82F6]'
-          : 'border-[#10B981]/40 bg-[#10B981]/15 text-[#10B981]'
+          ? 'border-blue-200 bg-blue-50 text-blue-700'
+          : 'border-emerald-200 bg-emerald-50 text-emerald-700'
       }`}
     >
       {isApp ? (
@@ -74,6 +74,7 @@ function PlatformBadge({ platform }: { platform: string }) {
   );
 }
 
+// Unified audit trail across mobile field operations and web portal
 export default function ActivityLogsPage() {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
 
@@ -157,7 +158,7 @@ export default function ActivityLogsPage() {
     >
       <div className="space-y-5">
         {/* Top Filter Bar */}
-        <div className="flex flex-col gap-3 rounded-xl border border-[#1F2937] bg-[#131A29] p-4 xl:flex-row xl:items-center xl:justify-between">
+        <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm xl:flex-row xl:items-center xl:justify-between">
           {/* Platform Pills */}
           <div className="flex flex-wrap items-center gap-1.5">
             {(
@@ -175,15 +176,15 @@ export default function ActivityLogsPage() {
                   onClick={() => handlePlatformChange(pill.value)}
                   className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors ${
                     active
-                      ? 'border-[#3B82F6] bg-[#3B82F6]/15 text-white'
-                      : 'border-[#1F2937] bg-[#0B0F19] text-slate-400 hover:text-slate-200'
+                      ? 'border-blue-200 bg-blue-50 text-blue-700'
+                      : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                   }`}
                 >
                   {pill.value === 'APP' && (
-                    <Smartphone className="h-3.5 w-3.5 text-[#3B82F6]" />
+                    <Smartphone className="h-3.5 w-3.5 text-blue-600" />
                   )}
                   {pill.value === 'WEB' && (
-                    <Globe className="h-3.5 w-3.5 text-[#10B981]" />
+                    <Globe className="h-3.5 w-3.5 text-emerald-600" />
                   )}
                   <span>{pill.label}</span>
                 </button>
@@ -197,7 +198,7 @@ export default function ActivityLogsPage() {
               value={actionType}
               onChange={(e) => handleActionTypeChange(e.target.value)}
               aria-label="Filter by action type"
-              className="h-10 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 text-xs font-medium text-white outline-none focus:border-[#3B82F6] sm:w-56"
+              className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 sm:w-56"
             >
               {ACTION_TYPES.map((type) => (
                 <option key={type} value={type}>
@@ -207,19 +208,19 @@ export default function ActivityLogsPage() {
             </select>
 
             <div className="relative w-full sm:max-w-xs">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Search description or actor..."
-                className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] pl-10 pr-8 text-sm text-white placeholder-slate-500 outline-none focus:border-[#3B82F6]"
+                className="h-10 w-full rounded-lg border border-slate-300 bg-white pl-10 pr-8 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               />
               {searchInput && (
                 <button
                   type="button"
                   onClick={() => setSearchInput('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
                   aria-label="Clear search"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -231,11 +232,11 @@ export default function ActivityLogsPage() {
               type="button"
               disabled={refreshing || loading}
               onClick={() => void fetchLogs(true)}
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3.5 text-xs font-medium text-slate-200 transition-colors hover:border-slate-600 hover:text-white disabled:opacity-50"
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50"
             >
               <RefreshCw
-                className={`h-3.5 w-3.5 text-slate-400 ${
-                  refreshing ? 'animate-spin text-[#3B82F6]' : ''
+                className={`h-3.5 w-3.5 text-slate-500 ${
+                  refreshing ? 'animate-spin text-blue-600' : ''
                 }`}
               />
               <span>Refresh</span>
@@ -245,32 +246,32 @@ export default function ActivityLogsPage() {
 
         {/* Logs Content */}
         {loading && logs.length === 0 ? (
-          <div className="h-96 animate-pulse rounded-xl border border-[#1F2937] bg-[#131A29]" />
+          <div className="h-96 animate-pulse rounded-xl border border-slate-200 bg-white shadow-sm" />
         ) : error && logs.length === 0 ? (
-          <div className="rounded-xl border border-[#EF4444]/30 bg-[#131A29] p-6">
+          <div className="rounded-xl border border-red-200 bg-white p-6 shadow-sm">
             <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
               <div className="flex items-start gap-3">
-                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#EF4444]" />
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
                 <div>
-                  <h2 className="text-sm font-semibold text-white">
+                  <h2 className="text-sm font-semibold text-slate-900">
                     Unable to load activity logs
                   </h2>
-                  <p className="mt-1 text-sm text-slate-400">{error}</p>
+                  <p className="mt-1 text-sm text-slate-600">{error}</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => void fetchLogs(false)}
-                className="inline-flex h-9 shrink-0 items-center rounded-lg bg-[#3B82F6] px-4 text-sm font-medium text-white hover:bg-blue-600"
+                className="inline-flex h-9 shrink-0 items-center rounded-lg bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700"
               >
                 Retry
               </button>
             </div>
           </div>
         ) : logs.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-[#1F2937] bg-[#131A29] px-6 py-14 text-center">
-            <ClipboardList className="h-8 w-8 text-slate-600" />
-            <p className="mt-3 text-sm font-medium text-slate-300">
+          <div className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white px-6 py-14 text-center shadow-sm">
+            <ClipboardList className="h-8 w-8 text-slate-400" />
+            <p className="mt-3 text-sm font-medium text-slate-800">
               No activity logs found
             </p>
             <p className="mt-1 text-xs text-slate-500">
@@ -278,12 +279,12 @@ export default function ActivityLogsPage() {
             </p>
           </div>
         ) : (
-          <section className="rounded-xl border border-[#1F2937] bg-[#131A29]">
+          <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
             {/* Desktop Table */}
             <div className="hidden overflow-x-auto lg:block">
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
-                  <tr className="border-b border-[#1F2937] bg-[#0B0F19]/40 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                     <th className="px-5 py-3">Timestamp</th>
                     <th className="px-4 py-3">Platform</th>
                     <th className="px-4 py-3">Action Type</th>
@@ -292,39 +293,39 @@ export default function ActivityLogsPage() {
                     <th className="px-5 py-3">Description</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#1F2937]">
+                <tbody className="divide-y divide-slate-200">
                   {logs.map((entry) => (
                     <tr
                       key={String(entry.id)}
-                      className="transition-colors hover:bg-[#0B0F19]/40"
+                      className="transition-colors hover:bg-slate-50/80"
                     >
-                      <td className="whitespace-nowrap px-5 py-3.5 text-xs text-slate-400 tabular-nums">
+                      <td className="whitespace-nowrap px-5 py-3.5 text-xs text-slate-500 tabular-nums">
                         {formatLogTimestamp(entry.timestamp)}
                       </td>
                       <td className="px-4 py-3.5">
                         <PlatformBadge platform={entry.source_platform} />
                       </td>
                       <td className="px-4 py-3.5">
-                        <span className="inline-flex rounded border border-[#1F2937] bg-[#0B0F19] px-2 py-0.5 font-mono text-[11px] text-slate-200">
+                        <span className="inline-flex rounded border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-700">
                           {entry.action_type}
                         </span>
                       </td>
                       <td className="px-4 py-3.5">
-                        <p className="text-xs font-medium text-white">
+                        <p className="text-xs font-medium text-slate-900">
                           {entry.actor_name}
                         </p>
                         {(entry.actor_code || entry.actor_role) && (
-                          <p className="mt-0.5 text-[11px] text-slate-400">
+                          <p className="mt-0.5 text-[11px] text-slate-500">
                             {[entry.actor_code, entry.actor_role]
                               .filter(Boolean)
                               .join(' · ')}
                           </p>
                         )}
                       </td>
-                      <td className="px-4 py-3.5 text-xs text-slate-300">
+                      <td className="px-4 py-3.5 text-xs text-slate-600">
                         {entry.territory_name || '—'}
                       </td>
-                      <td className="max-w-md px-5 py-3.5 text-xs leading-relaxed text-slate-200">
+                      <td className="max-w-md px-5 py-3.5 text-xs leading-relaxed text-slate-700">
                         {entry.description || '—'}
                       </td>
                     </tr>
@@ -334,26 +335,26 @@ export default function ActivityLogsPage() {
             </div>
 
             {/* Mobile & Tablet Cards */}
-            <div className="divide-y divide-[#1F2937] lg:hidden">
+            <div className="divide-y divide-slate-200 lg:hidden">
               {logs.map((entry) => (
                 <div key={String(entry.id)} className="space-y-2.5 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <PlatformBadge platform={entry.source_platform} />
-                      <span className="rounded border border-[#1F2937] bg-[#0B0F19] px-2 py-0.5 font-mono text-[10px] text-slate-300">
+                      <span className="rounded border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-medium text-slate-700">
                         {entry.action_type}
                       </span>
                     </div>
-                    <span className="text-[11px] text-slate-400 tabular-nums">
+                    <span className="text-[11px] text-slate-500 tabular-nums">
                       {formatLogTimestamp(entry.timestamp)}
                     </span>
                   </div>
 
-                  <p className="text-xs leading-relaxed text-slate-200">
+                  <p className="text-xs leading-relaxed text-slate-700">
                     {entry.description || '—'}
                   </p>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
                     <span>
                       {entry.actor_name}
                       {entry.actor_code || entry.actor_role
@@ -369,11 +370,11 @@ export default function ActivityLogsPage() {
             </div>
 
             {/* Pagination Footer */}
-            <div className="flex flex-col items-center justify-between gap-3 border-t border-[#1F2937] px-5 py-3.5 sm:flex-row">
-              <p className="text-xs text-slate-400 tabular-nums">
-                Showing page <span className="font-semibold text-white">{page}</span>{' '}
-                of <span className="font-semibold text-white">{totalPages}</span> ·{' '}
-                <span className="font-semibold text-white">
+            <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 px-5 py-3.5 sm:flex-row">
+              <p className="text-xs text-slate-500 tabular-nums">
+                Showing page <span className="font-semibold text-slate-900">{page}</span>{' '}
+                of <span className="font-semibold text-slate-900">{totalPages}</span> ·{' '}
+                <span className="font-semibold text-slate-900">
                   {total.toLocaleString()}
                 </span>{' '}
                 total records
@@ -384,7 +385,7 @@ export default function ActivityLogsPage() {
                   type="button"
                   disabled={page <= 1 || loading}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 text-xs font-medium text-slate-200 hover:border-slate-600 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
                   <span>Previous</span>
@@ -394,7 +395,7 @@ export default function ActivityLogsPage() {
                   type="button"
                   disabled={page >= totalPages || loading}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 text-xs font-medium text-slate-200 hover:border-slate-600 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <span>Next</span>
                   <ChevronRight className="h-3.5 w-3.5" />

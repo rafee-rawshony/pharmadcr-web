@@ -21,8 +21,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} dark`}>
-      <body className="min-h-screen bg-[#0B0F19] font-sans text-slate-100 antialiased selection:bg-[#3B82F6]/30 selection:text-white">
+    <html lang="en" className={inter.variable}>
+      <body className="min-h-screen bg-[#F8FAFC] font-sans text-slate-900 antialiased selection:bg-blue-100 selection:text-blue-900">
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

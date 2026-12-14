@@ -8,15 +8,6 @@ const config: Config = {
   ],
   theme: {
     extend: {
-      colors: {
-        slateBg: '#0B0F19',
-        slateSurface: '#131A29',
-        slateBorder: '#1F2937',
-        corporateBlue: '#3B82F6',
-        statusEmerald: '#10B981',
-        statusAmber: '#F59E0B',
-        statusRed: '#EF4444',
-      },
       fontFamily: {
         sans: ['var(--font-inter)', 'system-ui', '-apple-system', 'sans-serif'],
       },

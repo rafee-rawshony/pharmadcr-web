@@ -28,10 +28,10 @@ const ROLE_OPTIONS: Array<'ALL' | UserRole> = ['ALL', 'ADMIN', 'MANAGER', 'MPO']
 function RoleBadge({ role }: { role: UserRole }) {
   const styles =
     role === 'ADMIN'
-      ? 'border-[#3B82F6]/40 bg-[#3B82F6]/15 text-[#3B82F6]'
+      ? 'border-blue-200 bg-blue-50 text-blue-700'
       : role === 'MANAGER'
-        ? 'border-[#10B981]/40 bg-[#10B981]/15 text-[#10B981]'
-        : 'border-slate-600/60 bg-slate-800 text-slate-200';
+        ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+        : 'border-slate-200 bg-slate-100 text-slate-700';
 
   return (
     <span
@@ -42,6 +42,7 @@ function RoleBadge({ role }: { role: UserRole }) {
   );
 }
 
+// Admin-only user directory, role assignment, and credential management
 export default function UsersAndRolesPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
@@ -81,7 +82,6 @@ export default function UsersAndRolesPage() {
   const [resetError, setResetError] = useState<string | null>(null);
   const [submittingReset, setSubmittingReset] = useState(false);
 
-  // Toggle active busy ID
   const [togglingId, setTogglingId] = useState<number | null>(null);
 
   const showToast = useCallback((type: 'success' | 'error', message: string) => {
@@ -336,22 +336,22 @@ export default function UsersAndRolesPage() {
     >
       <div className="space-y-5">
         {/* Filter Bar */}
-        <div className="flex flex-col gap-3 rounded-xl border border-[#1F2937] bg-[#131A29] p-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm lg:flex-row lg:items-center lg:justify-between">
           <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Search name, code, mobile..."
-                className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] pl-10 pr-8 text-sm text-white placeholder-slate-500 outline-none focus:border-[#3B82F6]"
+                className="h-10 w-full rounded-lg border border-slate-300 bg-white pl-10 pr-8 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               />
               {searchInput && (
                 <button
                   type="button"
                   onClick={() => setSearchInput('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
                   aria-label="Clear search"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -360,12 +360,12 @@ export default function UsersAndRolesPage() {
             </div>
 
             <div className="relative">
-              <Filter className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+              <Filter className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <select
                 value={roleFilter}
                 onChange={(e) => setRoleFilter(e.target.value as 'ALL' | UserRole)}
                 aria-label="Filter by role"
-                className="h-10 w-full appearance-none rounded-lg border border-[#1F2937] bg-[#0B0F19] pl-9 pr-4 text-sm text-white outline-none focus:border-[#3B82F6]"
+                className="h-10 w-full appearance-none rounded-lg border border-slate-300 bg-white pl-9 pr-4 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               >
                 {ROLE_OPTIONS.map((opt) => (
                   <option key={opt} value={opt}>
@@ -376,12 +376,12 @@ export default function UsersAndRolesPage() {
             </div>
 
             <div className="relative">
-              <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+              <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <select
                 value={territoryFilter}
                 onChange={(e) => setTerritoryFilter(e.target.value)}
                 aria-label="Filter by territory"
-                className="h-10 w-full appearance-none rounded-lg border border-[#1F2937] bg-[#0B0F19] pl-9 pr-4 text-sm text-white outline-none focus:border-[#3B82F6]"
+                className="h-10 w-full appearance-none rounded-lg border border-slate-300 bg-white pl-9 pr-4 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               >
                 <option value="ALL">All Territories</option>
                 {territories.map((t) => (
@@ -394,13 +394,13 @@ export default function UsersAndRolesPage() {
           </div>
 
           <div className="flex items-center justify-between gap-3 lg:justify-end">
-            <span className="rounded-md border border-[#1F2937] bg-[#0B0F19] px-2.5 py-1 text-xs font-medium text-slate-300 tabular-nums">
+            <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 tabular-nums">
               {users.length} Users
             </span>
             <button
               type="button"
               onClick={openCreateModal}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#3B82F6] px-4 text-xs font-semibold text-white transition-colors hover:bg-blue-600"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-blue-700"
             >
               <Plus className="h-4 w-4" />
               <span>Add User</span>
@@ -410,32 +410,32 @@ export default function UsersAndRolesPage() {
 
         {/* Users List */}
         {loading && users.length === 0 ? (
-          <div className="h-80 animate-pulse rounded-xl border border-[#1F2937] bg-[#131A29]" />
+          <div className="h-80 animate-pulse rounded-xl border border-slate-200 bg-white shadow-sm" />
         ) : error && users.length === 0 ? (
-          <div className="rounded-xl border border-[#EF4444]/30 bg-[#131A29] p-6">
+          <div className="rounded-xl border border-red-200 bg-white p-6 shadow-sm">
             <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
               <div className="flex items-start gap-3">
-                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#EF4444]" />
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
                 <div>
-                  <h2 className="text-sm font-semibold text-white">
+                  <h2 className="text-sm font-semibold text-slate-900">
                     Unable to load users
                   </h2>
-                  <p className="mt-1 text-sm text-slate-400">{error}</p>
+                  <p className="mt-1 text-sm text-slate-600">{error}</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => void fetchUsers(false)}
-                className="inline-flex h-9 shrink-0 items-center rounded-lg bg-[#3B82F6] px-4 text-sm font-medium text-white hover:bg-blue-600"
+                className="inline-flex h-9 shrink-0 items-center rounded-lg bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700"
               >
                 Retry
               </button>
             </div>
           </div>
         ) : users.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-[#1F2937] bg-[#131A29] px-6 py-14 text-center">
-            <Users className="h-8 w-8 text-slate-600" />
-            <p className="mt-3 text-sm font-medium text-slate-300">
+          <div className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white px-6 py-14 text-center shadow-sm">
+            <Users className="h-8 w-8 text-slate-400" />
+            <p className="mt-3 text-sm font-medium text-slate-800">
               No users match your current filters
             </p>
             <p className="mt-1 text-xs text-slate-500">
@@ -443,12 +443,12 @@ export default function UsersAndRolesPage() {
             </p>
           </div>
         ) : (
-          <section className="rounded-xl border border-[#1F2937] bg-[#131A29]">
+          <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
             {/* Desktop Table */}
             <div className="hidden overflow-x-auto lg:block">
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
-                  <tr className="border-b border-[#1F2937] bg-[#0B0F19]/40 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                     <th className="px-5 py-3">Employee Code</th>
                     <th className="px-4 py-3">Full Name</th>
                     <th className="px-4 py-3">Role</th>
@@ -459,22 +459,22 @@ export default function UsersAndRolesPage() {
                     <th className="px-5 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#1F2937]">
+                <tbody className="divide-y divide-slate-200">
                   {users.map((item) => {
                     const isBusy = togglingId === item.mpo_id;
                     return (
                       <tr
                         key={item.mpo_id}
-                        className="transition-colors hover:bg-[#0B0F19]/40"
+                        className="transition-colors hover:bg-slate-50/80"
                       >
-                        <td className="px-5 py-3.5 font-mono text-xs text-slate-300">
+                        <td className="px-5 py-3.5 font-mono text-xs font-medium text-slate-700">
                           {item.sap_employee_code}
                         </td>
                         <td className="px-4 py-3.5">
-                          <p className="font-medium text-white">{item.full_name}</p>
+                          <p className="font-medium text-slate-900">{item.full_name}</p>
                           {item.email && (
-                            <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-400">
-                              <Mail className="h-3 w-3 text-slate-500" />
+                            <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
+                              <Mail className="h-3 w-3 text-slate-400" />
                               <span>{item.email}</span>
                             </p>
                           )}
@@ -482,28 +482,28 @@ export default function UsersAndRolesPage() {
                         <td className="px-4 py-3.5">
                           <RoleBadge role={item.role} />
                         </td>
-                        <td className="px-4 py-3.5 text-xs text-slate-300">
+                        <td className="px-4 py-3.5 text-xs text-slate-600">
                           {item.territory_name || '—'}
                         </td>
-                        <td className="px-4 py-3.5 text-xs text-slate-300">
+                        <td className="px-4 py-3.5 text-xs text-slate-600">
                           {item.manager_name ? (
                             <span className="inline-flex items-center gap-1">
-                              <UserCheck className="h-3.5 w-3.5 text-slate-500" />
+                              <UserCheck className="h-3.5 w-3.5 text-slate-400" />
                               <span>{item.manager_name}</span>
                             </span>
                           ) : (
-                            <span className="text-slate-500">—</span>
+                            <span className="text-slate-400">—</span>
                           )}
                         </td>
-                        <td className="px-4 py-3.5 text-xs text-slate-300 tabular-nums">
+                        <td className="px-4 py-3.5 text-xs text-slate-600 tabular-nums">
                           {item.mobile || '—'}
                         </td>
                         <td className="px-4 py-3.5">
                           <span
                             className={`inline-flex rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
                               item.is_active
-                                ? 'border-[#10B981]/30 bg-[#10B981]/10 text-[#10B981]'
-                                : 'border-[#EF4444]/30 bg-[#EF4444]/10 text-[#EF4444]'
+                                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                                : 'border-red-200 bg-red-50 text-red-700'
                             }`}
                           >
                             {item.is_active ? 'Active' : 'Inactive'}
@@ -514,20 +514,20 @@ export default function UsersAndRolesPage() {
                             <button
                               type="button"
                               onClick={() => openEditModal(item)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:border-[#3B82F6] hover:text-white"
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
                               title="Edit user"
                             >
-                              <Edit3 className="h-3.5 w-3.5 text-[#3B82F6]" />
+                              <Edit3 className="h-3.5 w-3.5 text-blue-600" />
                               <span>Edit</span>
                             </button>
 
                             <button
                               type="button"
                               onClick={() => openResetPasswordModal(item)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:border-[#F59E0B] hover:text-white"
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-amber-300 hover:bg-amber-50 hover:text-amber-700"
                               title="Reset password"
                             >
-                              <KeyRound className="h-3.5 w-3.5 text-[#F59E0B]" />
+                              <KeyRound className="h-3.5 w-3.5 text-amber-600" />
                               <span>Reset</span>
                             </button>
 
@@ -537,8 +537,8 @@ export default function UsersAndRolesPage() {
                               onClick={() => void handleToggleActive(item)}
                               className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors disabled:opacity-50 ${
                                 item.is_active
-                                  ? 'border-[#1F2937] bg-[#0B0F19] text-slate-300 hover:border-[#EF4444]/60 hover:text-[#EF4444]'
-                                  : 'border-[#10B981]/40 bg-[#10B981]/10 text-[#10B981] hover:bg-[#10B981] hover:text-white'
+                                  ? 'border-slate-300 bg-white text-slate-700 hover:border-red-200 hover:bg-red-50 hover:text-red-700'
+                                  : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white'
                               }`}
                               title={item.is_active ? 'Deactivate user' : 'Activate user'}
                             >
@@ -555,7 +555,7 @@ export default function UsersAndRolesPage() {
             </div>
 
             {/* Mobile & Tablet Cards */}
-            <div className="divide-y divide-[#1F2937] lg:hidden">
+            <div className="divide-y divide-slate-200 lg:hidden">
               {users.map((item) => {
                 const isBusy = togglingId === item.mpo_id;
                 return (
@@ -563,12 +563,12 @@ export default function UsersAndRolesPage() {
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="text-sm font-semibold text-white">
+                          <p className="text-sm font-semibold text-slate-900">
                             {item.full_name}
                           </p>
                           <RoleBadge role={item.role} />
                         </div>
-                        <p className="mt-0.5 font-mono text-xs text-slate-400">
+                        <p className="mt-0.5 font-mono text-xs text-slate-500">
                           {item.sap_employee_code}
                         </p>
                       </div>
@@ -576,53 +576,53 @@ export default function UsersAndRolesPage() {
                       <span
                         className={`shrink-0 rounded border px-2 py-0.5 text-[10px] font-semibold ${
                           item.is_active
-                            ? 'border-[#10B981]/30 bg-[#10B981]/10 text-[#10B981]'
-                            : 'border-[#EF4444]/30 bg-[#EF4444]/10 text-[#EF4444]'
+                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                            : 'border-red-200 bg-red-50 text-red-700'
                         }`}
                       >
                         {item.is_active ? 'Active' : 'Inactive'}
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-1.5 text-xs text-slate-300 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-1.5 text-xs text-slate-600 sm:grid-cols-2">
                       <p className="flex items-center gap-1.5">
-                        <MapPin className="h-3.5 w-3.5 text-slate-500" />
+                        <MapPin className="h-3.5 w-3.5 text-slate-400" />
                         <span>{item.territory_name || 'No territory'}</span>
                       </p>
                       <p className="flex items-center gap-1.5">
-                        <Phone className="h-3.5 w-3.5 text-slate-500" />
+                        <Phone className="h-3.5 w-3.5 text-slate-400" />
                         <span>{item.mobile || 'No mobile'}</span>
                       </p>
                       {item.manager_name && (
                         <p className="flex items-center gap-1.5 sm:col-span-2">
-                          <UserCheck className="h-3.5 w-3.5 text-slate-500" />
+                          <UserCheck className="h-3.5 w-3.5 text-slate-400" />
                           <span>Manager: {item.manager_name}</span>
                         </p>
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#1F2937] pt-3">
+                    <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 pt-3">
                       <button
                         type="button"
                         onClick={() => openEditModal(item)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-2.5 py-1.5 text-xs font-medium text-slate-200"
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
                       >
-                        <Edit3 className="h-3 w-3 text-[#3B82F6]" />
+                        <Edit3 className="h-3 w-3 text-blue-600" />
                         <span>Edit</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => openResetPasswordModal(item)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-2.5 py-1.5 text-xs font-medium text-slate-200"
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
                       >
-                        <KeyRound className="h-3 w-3 text-[#F59E0B]" />
+                        <KeyRound className="h-3 w-3 text-amber-600" />
                         <span>Reset Password</span>
                       </button>
                       <button
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleToggleActive(item)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-2.5 py-1.5 text-xs font-medium text-slate-200 disabled:opacity-50"
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 disabled:opacity-50"
                       >
                         <Power className="h-3 w-3" />
                         <span>{item.is_active ? 'Disable' : 'Enable'}</span>
@@ -639,7 +639,7 @@ export default function UsersAndRolesPage() {
       {/* Create / Edit User Modal */}
       {userModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
           role="dialog"
           aria-modal="true"
           onClick={() => {
@@ -647,15 +647,15 @@ export default function UsersAndRolesPage() {
           }}
         >
           <div
-            className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border border-[#1F2937] bg-[#131A29] p-6"
+            className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border border-slate-200 bg-white p-6 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-3 border-b border-[#1F2937] pb-4">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-4">
               <div>
-                <h3 className="text-base font-semibold text-white">
+                <h3 className="text-base font-semibold text-slate-900">
                   {editingUser ? 'Edit User Account' : 'Create New User'}
                 </h3>
-                <p className="mt-0.5 text-xs text-slate-400">
+                <p className="mt-0.5 text-xs text-slate-500">
                   {editingUser
                     ? `Employee Code: ${editingUser.sap_employee_code}`
                     : 'Fields marked with * are required for Oracle database records.'}
@@ -665,7 +665,7 @@ export default function UsersAndRolesPage() {
                 type="button"
                 disabled={submittingUser}
                 onClick={() => setUserModalOpen(false)}
-                className="rounded p-1 text-slate-400 hover:text-white"
+                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                 aria-label="Close modal"
               >
                 <X className="h-4 w-4" />
@@ -678,7 +678,7 @@ export default function UsersAndRolesPage() {
                   <div>
                     <label
                       htmlFor="sap-code"
-                      className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300"
+                      className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600"
                     >
                       SAP Employee Code *
                     </label>
@@ -689,7 +689,7 @@ export default function UsersAndRolesPage() {
                       onChange={(e) => setSapCode(e.target.value)}
                       disabled={submittingUser}
                       placeholder="e.g., MPO1042"
-                      className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 text-sm text-white placeholder-slate-500 outline-none focus:border-[#3B82F6]"
+                      className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                       required
                     />
                   </div>
@@ -697,7 +697,7 @@ export default function UsersAndRolesPage() {
                   <div>
                     <label
                       htmlFor="init-password"
-                      className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300"
+                      className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600"
                     >
                       Password *
                     </label>
@@ -708,7 +708,7 @@ export default function UsersAndRolesPage() {
                       onChange={(e) => setPassword(e.target.value)}
                       disabled={submittingUser}
                       placeholder="Minimum 4 characters"
-                      className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 text-sm text-white placeholder-slate-500 outline-none focus:border-[#3B82F6]"
+                      className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                       required
                     />
                   </div>
@@ -718,7 +718,7 @@ export default function UsersAndRolesPage() {
               <div>
                 <label
                   htmlFor="user-full-name"
-                  className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300"
+                  className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600"
                 >
                   Full Name *
                 </label>
@@ -729,7 +729,7 @@ export default function UsersAndRolesPage() {
                   onChange={(e) => setFullName(e.target.value)}
                   disabled={submittingUser}
                   placeholder="Enter full name"
-                  className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 text-sm text-white placeholder-slate-500 outline-none focus:border-[#3B82F6]"
+                  className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   required
                 />
               </div>
@@ -738,7 +738,7 @@ export default function UsersAndRolesPage() {
                 <div>
                   <label
                     htmlFor="user-mobile"
-                    className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300"
+                    className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600"
                   >
                     Mobile Number *
                   </label>
@@ -749,7 +749,7 @@ export default function UsersAndRolesPage() {
                     onChange={(e) => setMobile(e.target.value)}
                     disabled={submittingUser}
                     placeholder="e.g., 017XXXXXXXX"
-                    className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 text-sm text-white placeholder-slate-500 outline-none focus:border-[#3B82F6]"
+                    className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     required
                   />
                 </div>
@@ -757,7 +757,7 @@ export default function UsersAndRolesPage() {
                 <div>
                   <label
                     htmlFor="user-email"
-                    className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300"
+                    className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600"
                   >
                     Email (Optional)
                   </label>
@@ -768,7 +768,7 @@ export default function UsersAndRolesPage() {
                     onChange={(e) => setEmail(e.target.value)}
                     disabled={submittingUser}
                     placeholder="user@company.com"
-                    className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 text-sm text-white placeholder-slate-500 outline-none focus:border-[#3B82F6]"
+                    className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   />
                 </div>
               </div>
@@ -777,7 +777,7 @@ export default function UsersAndRolesPage() {
                 <div>
                   <label
                     htmlFor="user-role"
-                    className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300"
+                    className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600"
                   >
                     Role *
                   </label>
@@ -786,7 +786,7 @@ export default function UsersAndRolesPage() {
                     value={role}
                     onChange={(e) => setRole(e.target.value as UserRole)}
                     disabled={submittingUser}
-                    className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 text-sm text-white outline-none focus:border-[#3B82F6]"
+                    className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   >
                     <option value="MPO">MPO</option>
                     <option value="MANAGER">MANAGER</option>
@@ -797,7 +797,7 @@ export default function UsersAndRolesPage() {
                 <div>
                   <label
                     htmlFor="user-territory"
-                    className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300"
+                    className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600"
                   >
                     Territory *
                   </label>
@@ -806,7 +806,7 @@ export default function UsersAndRolesPage() {
                     value={territoryId}
                     onChange={(e) => setTerritoryId(e.target.value)}
                     disabled={submittingUser}
-                    className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 text-sm text-white outline-none focus:border-[#3B82F6]"
+                    className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     required
                   >
                     <option value="">Select Territory</option>
@@ -823,7 +823,7 @@ export default function UsersAndRolesPage() {
                 <div>
                   <label
                     htmlFor="reporting-manager"
-                    className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300"
+                    className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600"
                   >
                     Reporting Manager
                   </label>
@@ -832,7 +832,7 @@ export default function UsersAndRolesPage() {
                     value={managerId}
                     onChange={(e) => setManagerId(e.target.value)}
                     disabled={submittingUser}
-                    className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 text-sm text-white outline-none focus:border-[#3B82F6]"
+                    className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   >
                     <option value="">No Manager Assigned</option>
                     {managers.map((m) => (
@@ -845,35 +845,35 @@ export default function UsersAndRolesPage() {
               )}
 
               {editingUser && (
-                <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[#1F2937] bg-[#0B0F19]/60 px-3.5 py-2.5 text-sm">
-                  <span className="text-slate-200">Account Active Status</span>
+                <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm">
+                  <span className="font-medium text-slate-700">Account Active Status</span>
                   <input
                     type="checkbox"
                     checked={isActive}
                     onChange={(e) => setIsActive(e.target.checked)}
                     disabled={submittingUser}
-                    className="h-4 w-4 rounded border-[#1F2937] bg-[#0B0F19] text-[#10B981]"
+                    className="h-4 w-4 rounded border-slate-300 text-emerald-600"
                   />
                 </label>
               )}
 
               {userFormError && (
-                <p className="text-xs text-[#EF4444]">{userFormError}</p>
+                <p className="text-xs text-red-600">{userFormError}</p>
               )}
 
-              <div className="flex items-center justify-end gap-2.5 border-t border-[#1F2937] pt-4">
+              <div className="flex items-center justify-end gap-2.5 border-t border-slate-200 pt-4">
                 <button
                   type="button"
                   disabled={submittingUser}
                   onClick={() => setUserModalOpen(false)}
-                  className="h-9 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-4 text-xs font-medium text-slate-300 hover:text-white"
+                  className="h-9 rounded-lg border border-slate-300 bg-white px-4 text-xs font-medium text-slate-700 hover:bg-slate-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submittingUser}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#3B82F6] px-4 text-xs font-semibold text-white hover:bg-blue-600 disabled:opacity-50"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                 >
                   {submittingUser && (
                     <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
@@ -889,7 +889,7 @@ export default function UsersAndRolesPage() {
       {/* Reset Password Modal */}
       {resetTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
           role="dialog"
           aria-modal="true"
           onClick={() => {
@@ -897,15 +897,15 @@ export default function UsersAndRolesPage() {
           }}
         >
           <div
-            className="w-full max-w-md rounded-xl border border-[#1F2937] bg-[#131A29] p-6"
+            className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-3 border-b border-[#1F2937] pb-4">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-4">
               <div>
-                <h3 className="text-base font-semibold text-white">
+                <h3 className="text-base font-semibold text-slate-900">
                   Reset User Password
                 </h3>
-                <p className="mt-0.5 text-xs text-slate-400">
+                <p className="mt-0.5 text-xs text-slate-500">
                   {resetTarget.full_name} ({resetTarget.sap_employee_code})
                 </p>
               </div>
@@ -913,7 +913,7 @@ export default function UsersAndRolesPage() {
                 type="button"
                 disabled={submittingReset}
                 onClick={() => setResetTarget(null)}
-                className="rounded p-1 text-slate-400 hover:text-white"
+                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                 aria-label="Close reset dialog"
               >
                 <X className="h-4 w-4" />
@@ -924,7 +924,7 @@ export default function UsersAndRolesPage() {
               <div>
                 <label
                   htmlFor="new-password"
-                  className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300"
+                  className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600"
                 >
                   New Password *
                 </label>
@@ -935,11 +935,11 @@ export default function UsersAndRolesPage() {
                   onChange={(e) => setNewPassword(e.target.value)}
                   disabled={submittingReset}
                   placeholder="Enter new password"
-                  className="h-10 w-full rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 text-sm text-white placeholder-slate-500 outline-none focus:border-[#F59E0B]"
+                  className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                   required
                 />
                 {resetError && (
-                  <p className="mt-1.5 text-xs text-[#EF4444]">{resetError}</p>
+                  <p className="mt-1.5 text-xs text-red-600">{resetError}</p>
                 )}
               </div>
 
@@ -948,17 +948,17 @@ export default function UsersAndRolesPage() {
                   type="button"
                   disabled={submittingReset}
                   onClick={() => setResetTarget(null)}
-                  className="h-9 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-4 text-xs font-medium text-slate-300 hover:text-white"
+                  className="h-9 rounded-lg border border-slate-300 bg-white px-4 text-xs font-medium text-slate-700 hover:bg-slate-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submittingReset}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#F59E0B] px-4 text-xs font-semibold text-slate-950 hover:bg-amber-400 disabled:opacity-50"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-amber-600 px-4 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
                 >
                   {submittingReset && (
-                    <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-slate-950 border-t-transparent" />
+                    <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
                   )}
                   <span>Set New Password</span>
                 </button>
