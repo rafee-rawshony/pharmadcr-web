@@ -24,6 +24,25 @@ import {
   VerifyDoctorPayload,
   VisitedChamber,
 } from '@/types/dashboard';
+import {
+  ActivityLogEntry,
+  ActivityLogsQuery,
+  ActivityLogsResponse,
+  AdminUser,
+  AllocateStockPayload,
+  CreateUserPayload,
+  MpoGiftStock,
+  MpoSampleStock,
+  MpoStockSnapshot,
+  PromotionalGift,
+  PromotionalGiftPayload,
+  SampleProduct,
+  SampleProductPayload,
+  Territory,
+  TerritoryPayload,
+  UpdateUserPayload,
+  UsersQueryParams,
+} from '@/types/admin';
 
 // Read backend URL strictly from environment configuration
 export const API_BASE_URL = (
@@ -633,5 +652,374 @@ export const tourPlansApi = {
       requiresAuth: true,
       body: JSON.stringify(payload),
     });
+  },
+};
+
+function toBoolean(value: unknown, fallback = true): boolean {
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'number') return value !== 0;
+  if (typeof value === 'string') {
+    const normalized = value.trim().toUpperCase();
+    if (normalized === 'Y' || normalized === 'TRUE' || normalized === '1') return true;
+    if (normalized === 'N' || normalized === 'FALSE' || normalized === '0') return false;
+  }
+  return fallback;
+}
+
+function buildQueryString(params: Record<string, string | number | undefined | null>): string {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && String(value).trim() !== '') {
+      query.set(key, String(value).trim());
+    }
+  }
+  const str = query.toString();
+  return str ? `?${str}` : '';
+}
+
+function normalizeTerritories(payload: unknown): Territory[] {
+  const rows = unwrapArray(payload, ['territories', 'items']);
+  return rows.map((item, idx) => {
+    const row = (item && typeof item === 'object'
+      ? item
+      : {}) as Record<string, unknown>;
+    return {
+      territory_id: toNumber(row.territory_id ?? row.id, idx + 1),
+      territory_name: String(row.territory_name ?? row.name ?? 'Unnamed Territory'),
+      area_name: String(row.area_name ?? ''),
+      region_name: String(row.region_name ?? ''),
+      manager_id: toNullableNumber(row.manager_id),
+      manager_name: row.manager_name ? String(row.manager_name) : null,
+      manager_code: row.manager_code ? String(row.manager_code) : null,
+      mpo_count: toNumber(row.mpo_count ?? row.total_mpos),
+    };
+  });
+}
+
+function normalizeAdminUsers(payload: unknown): AdminUser[] {
+  const rows = unwrapArray(payload, ['users', 'items']);
+  return rows.map((item, idx) => {
+    const row = (item && typeof item === 'object'
+      ? item
+      : {}) as Record<string, unknown>;
+    return {
+      mpo_id: toNumber(row.mpo_id ?? row.id ?? row.user_id, idx + 1),
+      sap_employee_code: String(row.sap_employee_code ?? row.username ?? row.employee_code ?? ''),
+      full_name: String(row.full_name ?? row.name ?? 'Unknown User'),
+      mobile: String(row.mobile ?? row.phone ?? ''),
+      email: row.email ? String(row.email) : null,
+      role: String(row.role ?? 'MPO').toUpperCase() as UserRole,
+      is_active: toBoolean(row.is_active, true),
+      manager_id: toNullableNumber(row.manager_id),
+      manager_name: row.manager_name ? String(row.manager_name) : null,
+      territory_id: toNullableNumber(row.territory_id),
+      territory_name: row.territory_name ? String(row.territory_name) : null,
+    };
+  });
+}
+
+function normalizeProducts(payload: unknown): SampleProduct[] {
+  const rows = unwrapArray(payload, ['products', 'items']);
+  return rows.map((item, idx) => {
+    const row = (item && typeof item === 'object'
+      ? item
+      : {}) as Record<string, unknown>;
+    return {
+      product_id: toNumber(row.product_id ?? row.id, idx + 1),
+      sap_material_code: String(row.sap_material_code ?? row.material_code ?? ''),
+      brand_name: String(row.brand_name ?? row.name ?? ''),
+      generic_name: String(row.generic_name ?? ''),
+      strength_dosage: String(row.strength_dosage ?? row.dosage ?? ''),
+      therapeutic_class: String(row.therapeutic_class ?? ''),
+      is_active: toBoolean(row.is_active, true),
+    };
+  });
+}
+
+function normalizeGifts(payload: unknown): PromotionalGift[] {
+  const rows = unwrapArray(payload, ['promotional_items', 'gifts', 'items']);
+  return rows.map((item, idx) => {
+    const row = (item && typeof item === 'object'
+      ? item
+      : {}) as Record<string, unknown>;
+    return {
+      gift_id: toNumber(row.gift_id ?? row.item_id ?? row.id, idx + 1),
+      gift_code: String(row.gift_code ?? row.code ?? ''),
+      gift_name: String(row.gift_name ?? row.name ?? ''),
+      category: String(row.category ?? ''),
+      unit: String(row.unit ?? 'PCS'),
+      is_active: toBoolean(row.is_active, true),
+    };
+  });
+}
+
+function normalizeMpoStocks(payload: unknown, mpoId: number): MpoStockSnapshot {
+  const source = unwrapDataObject(payload);
+  const rawSamples = Array.isArray(source.sample_stocks)
+    ? source.sample_stocks
+    : Array.isArray(source.mpo_sample_stocks)
+      ? source.mpo_sample_stocks
+      : [];
+  const rawGifts = Array.isArray(source.gift_stocks)
+    ? source.gift_stocks
+    : Array.isArray(source.mpo_gift_stocks)
+      ? source.mpo_gift_stocks
+      : [];
+
+  const sample_stocks: MpoSampleStock[] = rawSamples.map((item, idx) => {
+    const row = (item && typeof item === 'object'
+      ? item
+      : {}) as Record<string, unknown>;
+    return {
+      product_id: toNumber(row.product_id ?? row.id, idx + 1),
+      sap_material_code: row.sap_material_code ? String(row.sap_material_code) : null,
+      brand_name: String(row.brand_name ?? row.product_name ?? 'Medicine'),
+      strength_dosage: row.strength_dosage ? String(row.strength_dosage) : null,
+      allocated_qty: toNumber(row.allocated_qty),
+      available_qty: toNumber(row.available_qty),
+    };
+  });
+
+  const gift_stocks: MpoGiftStock[] = rawGifts.map((item, idx) => {
+    const row = (item && typeof item === 'object'
+      ? item
+      : {}) as Record<string, unknown>;
+    return {
+      gift_id: toNumber(row.gift_id ?? row.item_id ?? row.id, idx + 1),
+      gift_code: row.gift_code ? String(row.gift_code) : null,
+      gift_name: String(row.gift_name ?? row.item_name ?? 'Promotional Item'),
+      unit: row.unit ? String(row.unit) : null,
+      available_qty: toNumber(row.available_qty),
+      updated_at: row.updated_at ? String(row.updated_at) : null,
+    };
+  });
+
+  return {
+    mpo_id: toNumber(source.mpo_id, mpoId),
+    sample_stocks,
+    gift_stocks,
+  };
+}
+
+function normalizeLogsResponse(payload: unknown): ActivityLogsResponse {
+  const source = unwrapDataObject(payload);
+  const rawLogs = Array.isArray(source.logs)
+    ? source.logs
+    : Array.isArray(payload)
+      ? payload
+      : [];
+
+  const logs: ActivityLogEntry[] = rawLogs.map((item, idx) => {
+    const row = (item && typeof item === 'object'
+      ? item
+      : {}) as Record<string, unknown>;
+    return {
+      id: (row.log_id ?? row.id ?? idx + 1) as number | string,
+      timestamp: String(row.created_at ?? row.timestamp ?? ''),
+      source_platform: String(row.source_platform ?? row.platform ?? 'WEB').toUpperCase(),
+      action_type: String(row.action_type ?? row.action ?? 'SYSTEM_EVENT').toUpperCase(),
+      actor_name: String(row.actor_name ?? row.full_name ?? row.user_name ?? 'System'),
+      actor_code: row.actor_code
+        ? String(row.actor_code)
+        : row.sap_employee_code
+          ? String(row.sap_employee_code)
+          : null,
+      actor_role: row.actor_role
+        ? String(row.actor_role).toUpperCase()
+        : row.role
+          ? String(row.role).toUpperCase()
+          : null,
+      territory_name: row.territory_name ? String(row.territory_name) : null,
+      description: String(row.description ?? row.details ?? row.message ?? ''),
+    };
+  });
+
+  const page = toNumber(source.page, 1);
+  const limit = toNumber(source.limit, 20);
+  const total = toNumber(source.total, logs.length);
+  const total_pages = Math.max(
+    1,
+    toNumber(source.total_pages, Math.ceil(total / Math.max(1, limit))),
+  );
+
+  return {
+    success: toBoolean(source.success, true),
+    page,
+    limit,
+    total,
+    total_pages,
+    logs,
+  };
+}
+
+export const territoriesApi = {
+  async list(): Promise<Territory[]> {
+    const response = await apiRequest<unknown>('/api/v1/admin/territories', {
+      method: 'GET',
+      requiresAuth: true,
+      cache: 'no-store',
+    });
+    return normalizeTerritories(response);
+  },
+
+  async create(payload: TerritoryPayload): Promise<void> {
+    await apiRequest<unknown>('/api/v1/admin/territories', {
+      method: 'POST',
+      requiresAuth: true,
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async update(territoryId: number, payload: TerritoryPayload): Promise<void> {
+    await apiRequest<unknown>(
+      `/api/v1/admin/territories/${encodeURIComponent(String(territoryId))}`,
+      {
+        method: 'PUT',
+        requiresAuth: true,
+        body: JSON.stringify(payload),
+      },
+    );
+  },
+};
+
+export const usersApi = {
+  async list(params: UsersQueryParams = {}): Promise<AdminUser[]> {
+    const qs = buildQueryString({
+      role: params.role && params.role !== 'ALL' ? params.role : undefined,
+      territory_id:
+        params.territory_id && params.territory_id !== 'ALL'
+          ? params.territory_id
+          : undefined,
+      search: params.search,
+    });
+    const response = await apiRequest<unknown>(`/api/v1/admin/users${qs}`, {
+      method: 'GET',
+      requiresAuth: true,
+      cache: 'no-store',
+    });
+    return normalizeAdminUsers(response);
+  },
+
+  async create(payload: CreateUserPayload): Promise<void> {
+    await apiRequest<unknown>('/api/v1/admin/users', {
+      method: 'POST',
+      requiresAuth: true,
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async update(mpoId: number, payload: UpdateUserPayload): Promise<void> {
+    await apiRequest<unknown>(
+      `/api/v1/admin/users/${encodeURIComponent(String(mpoId))}`,
+      {
+        method: 'PATCH',
+        requiresAuth: true,
+        body: JSON.stringify(payload),
+      },
+    );
+  },
+};
+
+export const inventoryApi = {
+  async listProducts(): Promise<SampleProduct[]> {
+    const response = await apiRequest<unknown>('/api/v1/admin/products', {
+      method: 'GET',
+      requiresAuth: true,
+      cache: 'no-store',
+    });
+    return normalizeProducts(response);
+  },
+
+  async createProduct(payload: SampleProductPayload): Promise<void> {
+    await apiRequest<unknown>('/api/v1/admin/products', {
+      method: 'POST',
+      requiresAuth: true,
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async updateProduct(productId: number, payload: SampleProductPayload): Promise<void> {
+    await apiRequest<unknown>(
+      `/api/v1/admin/products/${encodeURIComponent(String(productId))}`,
+      {
+        method: 'PUT',
+        requiresAuth: true,
+        body: JSON.stringify(payload),
+      },
+    );
+  },
+
+  async listGifts(): Promise<PromotionalGift[]> {
+    const response = await apiRequest<unknown>('/api/v1/admin/gifts', {
+      method: 'GET',
+      requiresAuth: true,
+      cache: 'no-store',
+    });
+    return normalizeGifts(response);
+  },
+
+  async createGift(payload: PromotionalGiftPayload): Promise<void> {
+    await apiRequest<unknown>('/api/v1/admin/gifts', {
+      method: 'POST',
+      requiresAuth: true,
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async updateGift(giftId: number, payload: PromotionalGiftPayload): Promise<void> {
+    await apiRequest<unknown>(
+      `/api/v1/admin/gifts/${encodeURIComponent(String(giftId))}`,
+      {
+        method: 'PUT',
+        requiresAuth: true,
+        body: JSON.stringify(payload),
+      },
+    );
+  },
+
+  async getMpoStocks(mpoId: number): Promise<MpoStockSnapshot> {
+    const response = await apiRequest<unknown>(
+      `/api/v1/admin/stocks/${encodeURIComponent(String(mpoId))}`,
+      {
+        method: 'GET',
+        requiresAuth: true,
+        cache: 'no-store',
+      },
+    );
+    return normalizeMpoStocks(response, mpoId);
+  },
+
+  async allocateStock(payload: AllocateStockPayload): Promise<void> {
+    await apiRequest<unknown>('/api/v1/admin/allocate-stock', {
+      method: 'POST',
+      requiresAuth: true,
+      body: JSON.stringify(payload),
+    });
+  },
+};
+
+export const logsApi = {
+  async list(params: ActivityLogsQuery = {}): Promise<ActivityLogsResponse> {
+    const qs = buildQueryString({
+      source_platform:
+        params.source_platform && params.source_platform !== 'ALL'
+          ? params.source_platform
+          : undefined,
+      action_type:
+        params.action_type && params.action_type !== 'ALL'
+          ? params.action_type
+          : undefined,
+      mpo_id: params.mpo_id,
+      territory_id: params.territory_id,
+      search: params.search,
+      page: params.page ?? 1,
+      limit: params.limit ?? 20,
+    });
+    const response = await apiRequest<unknown>(`/api/v1/logs${qs}`, {
+      method: 'GET',
+      requiresAuth: true,
+      cache: 'no-store',
+    });
+    return normalizeLogsResponse(response);
   },
 };
