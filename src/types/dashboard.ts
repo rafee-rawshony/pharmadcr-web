@@ -1,3 +1,5 @@
+// Shared dashboard, doctor approval, tour plan, and MPO progress types
+
 export interface DashboardSummary {
   total_mpos: number;
   todays_visits: number;
@@ -7,15 +9,18 @@ export interface DashboardSummary {
 }
 
 export interface MpoChamberProgress {
-  mpo_id: number | string;
+  mpo_id: number;
   full_name: string;
   username?: string;
   territory_name: string;
   area_name?: string | null;
   visited_chambers: number;
   assigned_chambers: number;
+  pending_chambers: number;
   calls: number;
+  visit_count: number;
   prescriptions: number;
+  prescription_count: number;
 }
 
 export interface PendingDoctorRequest {
@@ -30,8 +35,90 @@ export interface PendingDoctorRequest {
   status: 'PENDING' | 'APPROVED' | 'REJECTED' | string;
 }
 
+export interface ActiveTourPlan {
+  plan_id: number;
+  doctor_id: number;
+  mpo_id: number;
+  mpo_name: string;
+  planned_date?: string | null;
+  status: string;
+}
+
 export interface ManagerDashboardData {
   summary: DashboardSummary;
   mpo_progress: MpoChamberProgress[];
+  team_activity: MpoChamberProgress[];
+  active_tour_plans: ActiveTourPlan[];
   pending_doctor_requests: PendingDoctorRequest[];
+}
+
+export interface PendingDoctor {
+  doctor_id: number;
+  doctor_name: string;
+  bmdc_reg_no: string;
+  degree: string;
+  specialty: string;
+  category: string;
+  chamber_name?: string | null;
+  chamber_address: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  nameplate_photo_url?: string | null;
+  submitted_by_mpo?: string | null;
+  territory_name?: string | null;
+  created_at?: string | null;
+}
+
+export interface VerifyDoctorPayload {
+  doctor_id: number;
+  action: 'APPROVED' | 'REJECTED';
+  rejection_reason?: string;
+}
+
+export interface MasterDoctor {
+  doctor_id: number;
+  doctor_name: string;
+  degree?: string | null;
+  specialty?: string | null;
+  category?: string | null;
+  chamber_name?: string | null;
+  chamber_address: string;
+  territory_name?: string | null;
+}
+
+export interface AssignTourPlanPayload {
+  mpo_id: number;
+  planned_date: string;
+  doctor_ids: number[];
+}
+
+export interface NotVisitedChamber {
+  doctor_id: number;
+  doctor_name: string;
+  degree?: string | null;
+  specialty?: string | null;
+  chamber_name?: string | null;
+  chamber_address: string;
+  planned_date?: string | null;
+  status?: string | null;
+}
+
+export interface VisitedChamber {
+  doctor_id: number;
+  doctor_name: string;
+  chamber_name?: string | null;
+  chamber_address?: string | null;
+  visit_date: string;
+  shift: 'MORNING' | 'EVENING' | string;
+  distance_meters?: number | null;
+  prescription_count: number;
+  remarks?: string | null;
+}
+
+export interface MpoChamberBreakdown {
+  mpo_id: number;
+  mpo_name?: string;
+  territory_name?: string;
+  visited_chambers: VisitedChamber[];
+  not_visited_chambers: NotVisitedChamber[];
 }

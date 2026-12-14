@@ -11,12 +11,21 @@ import {
   UserRole,
 } from '@/types/auth';
 import {
+  ActiveTourPlan,
+  AssignTourPlanPayload,
   DashboardSummary,
   ManagerDashboardData,
+  MasterDoctor,
+  MpoChamberBreakdown,
   MpoChamberProgress,
+  NotVisitedChamber,
+  PendingDoctor,
   PendingDoctorRequest,
+  VerifyDoctorPayload,
+  VisitedChamber,
 } from '@/types/dashboard';
 
+// Read backend URL strictly from environment configuration
 export const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_BASE_URL || ''
 ).replace(/\/+$/, '');
@@ -41,6 +50,20 @@ type RequestOptions = Omit<RequestInit, 'headers'> & {
   requiresAuth?: boolean;
   tokenOverride?: string;
 };
+
+// Resolve relative media paths against API_BASE_URL
+export function resolveMediaUrl(url?: string | null): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  if (/^(https?:\/\/|data:|blob:)/i.test(trimmed)) {
+    return trimmed;
+  }
+  if (!API_BASE_URL) return trimmed;
+  return trimmed.startsWith('/')
+    ? `${API_BASE_URL}${trimmed}`
+    : `${API_BASE_URL}/${trimmed}`;
+}
 
 async function parseResponseBody(response: Response): Promise<unknown> {
   const contentType = response.headers.get('content-type') || '';
@@ -83,6 +106,7 @@ function extractErrorMessage(payload: unknown, fallback: string): string {
   return fallback;
 }
 
+// Core fetch wrapper attaching WEB client header and Bearer token
 export async function apiRequest<T>(
   endpoint: string,
   options: RequestOptions = {},
@@ -162,6 +186,45 @@ export async function apiRequest<T>(
   return payload as T;
 }
 
+function toNumber(value: unknown, fallback = 0): number {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value === 'string' && value.trim() !== '') {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return fallback;
+}
+
+function toNullableNumber(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function unwrapDataObject(payload: unknown): Record<string, unknown> {
+  const root =
+    payload && typeof payload === 'object'
+      ? (payload as Record<string, unknown>)
+      : {};
+  return root.data && typeof root.data === 'object' && !Array.isArray(root.data)
+    ? (root.data as Record<string, unknown>)
+    : root;
+}
+
+function unwrapArray(payload: unknown, keys: string[]): unknown[] {
+  if (Array.isArray(payload)) return payload;
+  if (!payload || typeof payload !== 'object') return [];
+  const root = payload as Record<string, unknown>;
+  if (Array.isArray(root.data)) return root.data;
+  const source = unwrapDataObject(payload);
+  for (const key of keys) {
+    if (Array.isArray(source[key])) {
+      return source[key] as unknown[];
+    }
+  }
+  return [];
+}
+
 function normalizeUser(raw: Record<string, unknown>): AuthUser {
   const roleRaw = String(raw.role ?? '').toUpperCase() as UserRole;
   return {
@@ -185,12 +248,7 @@ function extractAuthSession(payload: unknown): AuthSession {
     throw new ApiError('Unexpected response format from authentication server.', 500);
   }
 
-  const root = payload as Record<string, unknown>;
-  const dataObj =
-    root.data && typeof root.data === 'object'
-      ? (root.data as Record<string, unknown>)
-      : root;
-
+  const dataObj = unwrapDataObject(payload);
   const token = String(
     dataObj.token ?? dataObj.access_token ?? dataObj.jwt ?? '',
   );
@@ -213,24 +271,9 @@ function extractAuthSession(payload: unknown): AuthSession {
   return { token, user };
 }
 
-function toNumber(value: unknown, fallback = 0): number {
-  if (typeof value === 'number' && Number.isFinite(value)) return value;
-  if (typeof value === 'string' && value.trim() !== '') {
-    const parsed = Number(value);
-    if (Number.isFinite(parsed)) return parsed;
-  }
-  return fallback;
-}
-
+// Normalize manager dashboard payload for both Overview and Phase 2 pages
 function normalizeDashboard(payload: unknown): ManagerDashboardData {
-  const root =
-    payload && typeof payload === 'object'
-      ? (payload as Record<string, unknown>)
-      : {};
-  const source =
-    root.data && typeof root.data === 'object'
-      ? (root.data as Record<string, unknown>)
-      : root;
+  const source = unwrapDataObject(payload);
 
   const summarySource =
     source.summary && typeof source.summary === 'object'
@@ -239,36 +282,72 @@ function normalizeDashboard(payload: unknown): ManagerDashboardData {
         ? (source.stats as Record<string, unknown>)
         : source;
 
-  const rawProgress = Array.isArray(source.mpo_progress)
-    ? source.mpo_progress
-    : Array.isArray(source.team_mpo_progress)
-      ? source.team_mpo_progress
-      : Array.isArray(source.team_progress)
-        ? source.team_progress
-        : Array.isArray(source.mpos)
-          ? source.mpos
-          : [];
+  const rawTeam = Array.isArray(source.team_activity)
+    ? source.team_activity
+    : Array.isArray(source.mpo_progress)
+      ? source.mpo_progress
+      : Array.isArray(source.team_mpo_progress)
+        ? source.team_mpo_progress
+        : Array.isArray(source.team_progress)
+          ? source.team_progress
+          : Array.isArray(source.mpos)
+            ? source.mpos
+            : [];
 
-  const mpo_progress: MpoChamberProgress[] = rawProgress.map((item, idx) => {
+  const team_activity: MpoChamberProgress[] = rawTeam.map((item, idx) => {
     const row = (item && typeof item === 'object'
       ? item
       : {}) as Record<string, unknown>;
+    const visited = toNumber(
+      row.visited_chambers ?? row.visited ?? row.visited_count,
+    );
+    const assigned = toNumber(
+      row.assigned_chambers ?? row.assigned ?? row.total_chambers ?? row.target_chambers,
+    );
+    const pending = toNumber(
+      row.pending_chambers ?? row.not_visited_chambers,
+      Math.max(0, assigned - visited),
+    );
+    const visitCount = toNumber(row.visit_count ?? row.calls ?? row.total_calls ?? row.visits);
+    const rxCount = toNumber(
+      row.prescription_count ?? row.prescriptions ?? row.total_prescriptions ?? row.rx_count,
+    );
+
     return {
-      mpo_id: (row.mpo_id ?? row.id ?? idx + 1) as number | string,
+      mpo_id: toNumber(row.mpo_id ?? row.id, idx + 1),
       full_name: String(row.full_name ?? row.mpo_name ?? row.name ?? 'Unknown MPO'),
       username: row.username ? String(row.username) : undefined,
       territory_name: String(
         row.territory_name ?? row.territory ?? row.area_name ?? 'Unassigned',
       ),
       area_name: row.area_name ? String(row.area_name) : null,
-      visited_chambers: toNumber(
-        row.visited_chambers ?? row.visited ?? row.visited_count,
-      ),
-      assigned_chambers: toNumber(
-        row.assigned_chambers ?? row.assigned ?? row.total_chambers ?? row.target_chambers,
-      ),
-      calls: toNumber(row.calls ?? row.total_calls ?? row.visits),
-      prescriptions: toNumber(row.prescriptions ?? row.total_prescriptions ?? row.rx_count),
+      visited_chambers: visited,
+      assigned_chambers: assigned,
+      pending_chambers: pending,
+      calls: visitCount,
+      visit_count: visitCount,
+      prescriptions: rxCount,
+      prescription_count: rxCount,
+    };
+  });
+
+  const rawTourPlans = Array.isArray(source.active_tour_plans)
+    ? source.active_tour_plans
+    : Array.isArray(source.tour_plans)
+      ? source.tour_plans
+      : [];
+
+  const active_tour_plans: ActiveTourPlan[] = rawTourPlans.map((item, idx) => {
+    const row = (item && typeof item === 'object'
+      ? item
+      : {}) as Record<string, unknown>;
+    return {
+      plan_id: toNumber(row.plan_id ?? row.id, idx + 1),
+      doctor_id: toNumber(row.doctor_id),
+      mpo_id: toNumber(row.mpo_id),
+      mpo_name: String(row.mpo_name ?? row.full_name ?? 'Assigned MPO'),
+      planned_date: row.planned_date ? String(row.planned_date) : null,
+      status: String(row.status ?? 'PENDING').toUpperCase(),
     };
   });
 
@@ -310,7 +389,7 @@ function normalizeDashboard(payload: unknown): ManagerDashboardData {
   const summary: DashboardSummary = {
     total_mpos: toNumber(
       summarySource.total_mpos ?? summarySource.mpo_count,
-      mpo_progress.length,
+      team_activity.length,
     ),
     todays_visits: toNumber(
       summarySource.todays_visits ?? summarySource.today_visits ?? summarySource.visits_today,
@@ -333,8 +412,139 @@ function normalizeDashboard(payload: unknown): ManagerDashboardData {
 
   return {
     summary,
-    mpo_progress,
+    mpo_progress: team_activity,
+    team_activity,
+    active_tour_plans,
     pending_doctor_requests,
+  };
+}
+
+function normalizePendingDoctors(payload: unknown): PendingDoctor[] {
+  const rows = unwrapArray(payload, ['doctors', 'pending_doctors', 'items']);
+  return rows.map((item, idx) => {
+    const row = (item && typeof item === 'object'
+      ? item
+      : {}) as Record<string, unknown>;
+    const rawPhoto =
+      row.nameplate_photo_url ??
+      row.nameplate_url ??
+      row.photo_url ??
+      row.image_url ??
+      row.nameplate_image;
+
+    return {
+      doctor_id: toNumber(row.doctor_id ?? row.id, idx + 1),
+      doctor_name: String(row.doctor_name ?? row.full_name ?? row.name ?? 'Unnamed Doctor'),
+      bmdc_reg_no: String(row.bmdc_reg_no ?? row.bmdc_no ?? row.bmdc ?? 'N/A'),
+      degree: String(row.degree ?? row.qualification ?? 'N/A'),
+      specialty: String(row.specialty ?? row.speciality ?? 'General'),
+      category: String(row.category ?? row.tier ?? 'N/A'),
+      chamber_name: row.chamber_name ? String(row.chamber_name) : null,
+      chamber_address: String(
+        row.chamber_address ?? row.address ?? row.location ?? 'Address not provided',
+      ),
+      latitude: toNullableNumber(row.latitude ?? row.lat),
+      longitude: toNullableNumber(row.longitude ?? row.lng ?? row.lon),
+      nameplate_photo_url: resolveMediaUrl(rawPhoto ? String(rawPhoto) : null),
+      submitted_by_mpo: row.submitted_by_mpo
+        ? String(row.submitted_by_mpo)
+        : row.mpo_name
+          ? String(row.mpo_name)
+          : row.requested_by_name
+            ? String(row.requested_by_name)
+            : row.requested_by
+              ? String(row.requested_by)
+              : null,
+      territory_name: row.territory_name
+        ? String(row.territory_name)
+        : row.territory
+          ? String(row.territory)
+          : null,
+      created_at: row.created_at ? String(row.created_at) : null,
+    };
+  });
+}
+
+function normalizeMasterDoctors(payload: unknown): MasterDoctor[] {
+  const rows = unwrapArray(payload, ['doctors', 'approved_doctors', 'items']);
+  return rows.map((item, idx) => {
+    const row = (item && typeof item === 'object'
+      ? item
+      : {}) as Record<string, unknown>;
+    return {
+      doctor_id: toNumber(row.doctor_id ?? row.id, idx + 1),
+      doctor_name: String(row.doctor_name ?? row.full_name ?? row.name ?? 'Unnamed Doctor'),
+      degree: row.degree ? String(row.degree) : null,
+      specialty: row.specialty ? String(row.specialty) : null,
+      category: row.category ? String(row.category) : null,
+      chamber_name: row.chamber_name ? String(row.chamber_name) : null,
+      chamber_address: String(row.chamber_address ?? row.address ?? 'Address not specified'),
+      territory_name: row.territory_name ? String(row.territory_name) : null,
+    };
+  });
+}
+
+function normalizeMpoChambers(
+  payload: unknown,
+  mpoId: number,
+): MpoChamberBreakdown {
+  const source = unwrapDataObject(payload);
+  const rawNotVisited = Array.isArray(source.not_visited_chambers)
+    ? source.not_visited_chambers
+    : Array.isArray(source.pending_chambers)
+      ? source.pending_chambers
+      : [];
+  const rawVisited = Array.isArray(source.visited_chambers)
+    ? source.visited_chambers
+    : [];
+
+  const not_visited_chambers: NotVisitedChamber[] = rawNotVisited.map((item, idx) => {
+    const row = (item && typeof item === 'object'
+      ? item
+      : {}) as Record<string, unknown>;
+    return {
+      doctor_id: toNumber(row.doctor_id ?? row.id, idx + 1),
+      doctor_name: String(row.doctor_name ?? row.full_name ?? row.name ?? 'Doctor'),
+      degree: row.degree ? String(row.degree) : null,
+      specialty: row.specialty ? String(row.specialty) : null,
+      chamber_name: row.chamber_name ? String(row.chamber_name) : null,
+      chamber_address: String(row.chamber_address ?? row.address ?? 'Address not provided'),
+      planned_date: row.planned_date ? String(row.planned_date) : null,
+      status: row.status ? String(row.status) : null,
+    };
+  });
+
+  const visited_chambers: VisitedChamber[] = rawVisited.map((item, idx) => {
+    const row = (item && typeof item === 'object'
+      ? item
+      : {}) as Record<string, unknown>;
+    return {
+      doctor_id: toNumber(row.doctor_id ?? row.id, idx + 1),
+      doctor_name: String(row.doctor_name ?? row.full_name ?? row.name ?? 'Doctor'),
+      chamber_name: row.chamber_name ? String(row.chamber_name) : null,
+      chamber_address: row.chamber_address
+        ? String(row.chamber_address)
+        : row.address
+          ? String(row.address)
+          : null,
+      visit_date: String(row.visit_date ?? row.visited_at ?? row.created_at ?? ''),
+      shift: String(row.shift ?? row.visit_shift ?? 'MORNING').toUpperCase(),
+      distance_meters: toNullableNumber(row.distance_meters ?? row.gps_distance),
+      prescription_count: toNumber(row.prescription_count ?? row.prescriptions ?? row.rx_count),
+      remarks: row.remarks ? String(row.remarks) : row.notes ? String(row.notes) : null,
+    };
+  });
+
+  return {
+    mpo_id: toNumber(source.mpo_id, mpoId),
+    mpo_name: source.mpo_name
+      ? String(source.mpo_name)
+      : source.full_name
+        ? String(source.full_name)
+        : undefined,
+    territory_name: source.territory_name ? String(source.territory_name) : undefined,
+    visited_chambers,
+    not_visited_chambers,
   };
 }
 
@@ -373,5 +583,55 @@ export const dashboardApi = {
       cache: 'no-store',
     });
     return normalizeDashboard(response);
+  },
+
+  async getMpoChambers(mpoId: number): Promise<MpoChamberBreakdown> {
+    const response = await apiRequest<unknown>(
+      `/api/v1/manager/mpo/${encodeURIComponent(String(mpoId))}/chambers`,
+      {
+        method: 'GET',
+        requiresAuth: true,
+        cache: 'no-store',
+      },
+    );
+    return normalizeMpoChambers(response, mpoId);
+  },
+};
+
+export const doctorsApi = {
+  async getPendingDoctors(): Promise<PendingDoctor[]> {
+    const response = await apiRequest<unknown>('/api/v1/doctors/pending', {
+      method: 'GET',
+      requiresAuth: true,
+      cache: 'no-store',
+    });
+    return normalizePendingDoctors(response);
+  },
+
+  async verifyDoctor(payload: VerifyDoctorPayload): Promise<void> {
+    await apiRequest<unknown>('/api/v1/doctors/verify', {
+      method: 'POST',
+      requiresAuth: true,
+      body: JSON.stringify(payload),
+    });
+  },
+};
+
+export const tourPlansApi = {
+  async getApprovedDoctors(): Promise<MasterDoctor[]> {
+    const response = await apiRequest<unknown>('/api/v1/sync/master-data', {
+      method: 'GET',
+      requiresAuth: true,
+      cache: 'no-store',
+    });
+    return normalizeMasterDoctors(response);
+  },
+
+  async assignTourPlan(payload: AssignTourPlanPayload): Promise<void> {
+    await apiRequest<unknown>('/api/v1/manager/tour-plans', {
+      method: 'POST',
+      requiresAuth: true,
+      body: JSON.stringify(payload),
+    });
   },
 };
