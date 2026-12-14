@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import {
-  Activity,
   AlertCircle,
   Eye,
   EyeOff,
@@ -71,9 +71,14 @@ export default function LoginPage() {
       <div className="w-full max-w-[420px]">
         {/* Brand Header */}
         <div className="mb-7 flex flex-col items-center text-center">
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-[#3B82F6]/30 bg-[#131A29] text-[#3B82F6]">
-            <Activity className="h-6 w-6" />
-          </div>
+          <Image
+            src="/web-app-manifest-192x192.png"
+            alt="PharmaDCR Logo"
+            width={52}
+            height={52}
+            className="mb-3 h-[52px] w-[52px] rounded-xl"
+            priority
+          />
           <h1 className="text-xl font-semibold tracking-tight text-white">
             PharmaDCR Portal
           </h1>

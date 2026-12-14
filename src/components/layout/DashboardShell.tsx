@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  Activity,
   CalendarRange,
   ClipboardList,
   LayoutDashboard,
@@ -113,9 +113,14 @@ export function DashboardShell({
       {/* Brand header */}
       <div className="flex h-16 items-center justify-between border-b border-[#1F2937] px-5">
         <Link href="/dashboard" className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#3B82F6]/40 bg-[#3B82F6]/15 text-[#3B82F6]">
-            <Activity className="h-5 w-5" />
-          </div>
+          <Image
+            src="/web-app-manifest-192x192.png"
+            alt="PharmaDCR Logo"
+            width={36}
+            height={36}
+            className="h-9 w-9 shrink-0 rounded-lg"
+            priority
+          />
           <div className="leading-tight">
             <span className="block text-sm font-semibold tracking-tight text-white">
               PharmaDCR
