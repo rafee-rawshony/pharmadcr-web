@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   CalendarRange,
+  ChevronDown,
   ClipboardList,
   LayoutDashboard,
   LogOut,
@@ -15,6 +16,7 @@ import {
   RefreshCw,
   ShieldAlert,
   TrendingUp,
+  User,
   UserCheck,
   Users,
   X,
@@ -66,9 +68,12 @@ export function DashboardShell({
   const pathname = usePathname();
   const router = useRouter();
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setMobileDrawerOpen(false);
+    setProfileMenuOpen(false);
   }, [pathname]);
 
   useEffect(() => {
@@ -81,6 +86,30 @@ export function DashboardShell({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [mobileDrawerOpen]);
+
+  // Close profile dropdown on outside click or Escape
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        profileMenuRef.current &&
+        !profileMenuRef.current.contains(event.target as Node)
+      ) {
+        setProfileMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setProfileMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [profileMenuOpen]);
 
   if (isLoading || !isAuthenticated || !user || !isWebPortalRole(user.role)) {
     return (
@@ -274,42 +303,84 @@ export function DashboardShell({
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            {/* User name + role badge */}
-            <div className="hidden items-center gap-2.5 border-r border-slate-200 pr-3 md:flex">
-              <div className="text-right leading-tight">
-                <p className="max-w-[160px] truncate text-sm font-medium text-slate-900">
-                  {user.full_name}
-                </p>
-                {(user.territory_name || user.area_name) && (
-                  <p className="max-w-[160px] truncate text-[11px] text-slate-500">
-                    {user.territory_name || user.area_name}
-                  </p>
-                )}
-              </div>
-              <span
-                className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold tracking-wide ${
-                  isAdmin
-                    ? 'border-blue-200 bg-blue-50 text-blue-700'
-                    : 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                }`}
+          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+            {/* Single Profile button with dropdown menu */}
+            <div className="relative" ref={profileMenuRef}>
+              <button
+                type="button"
+                onClick={() => setProfileMenuOpen((open) => !open)}
+                aria-expanded={profileMenuOpen}
+                aria-haspopup="menu"
+                className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 sm:px-3"
               >
-                {user.role}
-              </span>
+                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-blue-200 bg-blue-50 text-blue-700">
+                  <User className="h-3.5 w-3.5" />
+                </span>
+                <span className="hidden sm:inline">Profile</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 text-slate-500 transition-transform ${
+                    profileMenuOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {profileMenuOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 z-40 mt-2 w-72 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg"
+                >
+                  <div className="space-y-2 border-b border-slate-200 p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-slate-900">
+                          {user.full_name}
+                        </p>
+                        <p className="mt-0.5 truncate text-xs text-slate-500">
+                          @{user.username}
+                        </p>
+                      </div>
+                      <span
+                        className={`inline-flex shrink-0 items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold tracking-wide ${
+                          isAdmin
+                            ? 'border-blue-200 bg-blue-50 text-blue-700'
+                            : 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                        }`}
+                      >
+                        {user.role}
+                      </span>
+                    </div>
+
+                    {(user.territory_name || user.area_name) && (
+                      <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-600">
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                        <span className="truncate">
+                          {[user.territory_name, user.area_name]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="p-2">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        logout();
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 hover:text-red-700"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      <span>Logout</span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
-            {/* Compact role badge on mobile */}
-            <span
-              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-semibold tracking-wide md:hidden ${
-                isAdmin
-                  ? 'border-blue-200 bg-blue-50 text-blue-700'
-                  : 'border-emerald-200 bg-emerald-50 text-emerald-700'
-              }`}
-            >
-              {user.role}
-            </span>
-
-            {/* Refresh Button */}
+            {/* Refresh button positioned to the right of Profile */}
             <button
               type="button"
               onClick={handleRefreshClick}
@@ -323,17 +394,6 @@ export function DashboardShell({
                 }`}
               />
               <span className="hidden sm:inline">Refresh</span>
-            </button>
-
-            {/* Logout Button */}
-            <button
-              type="button"
-              onClick={logout}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700 sm:px-3"
-              title="Sign out"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Logout</span>
             </button>
           </div>
         </header>
