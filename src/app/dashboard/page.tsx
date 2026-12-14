@@ -1,0 +1,491 @@
+'use client';
+
+import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import {
+  AlertTriangle,
+  ArrowRight,
+  Building2,
+  CheckCircle2,
+  ClipboardCheck,
+  FileText,
+  ListTodo,
+  MapPin,
+  Stethoscope,
+  UserCheck,
+  Users,
+} from 'lucide-react';
+import { DashboardShell } from '@/components/layout/DashboardShell';
+import { ApiError, dashboardApi } from '@/lib/api';
+import { useAuth } from '@/lib/auth-context';
+import { ManagerDashboardData, MpoChamberProgress } from '@/types/dashboard';
+
+interface StatCardConfig {
+  label: string;
+  value: number;
+  icon: React.ComponentType<{ className?: string }>;
+  accentClass: string;
+  iconBgClass: string;
+}
+
+function getProgressPercent(visited: number, assigned: number): number {
+  if (assigned <= 0) return 0;
+  return Math.min(100, Math.round((visited / assigned) * 100));
+}
+
+function ProgressBar({
+  visited,
+  assigned,
+}: {
+  visited: number;
+  assigned: number;
+}) {
+  const percent = getProgressPercent(visited, assigned);
+  const isComplete = assigned > 0 && visited >= assigned;
+
+  return (
+    <div className="w-full min-w-[140px]">
+      <div className="mb-1.5 flex items-center justify-between text-xs tabular-nums">
+        <span className="font-medium text-slate-200">
+          {visited} / {assigned}
+        </span>
+        <span
+          className={
+            isComplete ? 'font-semibold text-[#10B981]' : 'text-slate-400'
+          }
+        >
+          {percent}%
+        </span>
+      </div>
+      <div className="h-2 w-full overflow-hidden rounded-full bg-[#0B0F19]">
+        <div
+          className={`h-full rounded-full transition-all duration-300 ${
+            isComplete ? 'bg-[#10B981]' : 'bg-[#3B82F6]'
+          }`}
+          style={{ width: `${percent}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function DashboardSkeleton() {
+  return (
+    <div className="space-y-6 animate-pulse">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        {Array.from({ length: 5 }).map((_, idx) => (
+          <div
+            key={idx}
+            className="h-28 rounded-xl border border-[#1F2937] bg-[#131A29] p-5"
+          >
+            <div className="h-3.5 w-24 rounded bg-[#1F2937]" />
+            <div className="mt-4 h-7 w-16 rounded bg-[#1F2937]" />
+          </div>
+        ))}
+      </div>
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <div className="h-80 rounded-xl border border-[#1F2937] bg-[#131A29] p-5 xl:col-span-2" />
+        <div className="h-80 rounded-xl border border-[#1F2937] bg-[#131A29] p-5" />
+      </div>
+    </div>
+  );
+}
+
+export default function DashboardOverviewPage() {
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const [data, setData] = useState<ManagerDashboardData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchDashboard = useCallback(async (isManualRefresh = false) => {
+    if (isManualRefresh) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
+    setError(null);
+
+    try {
+      const result = await dashboardApi.getManagerDashboard();
+      setData(result);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setError(err.message);
+      } else if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError('Failed to load dashboard metrics.');
+      }
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (authLoading || !isAuthenticated) return;
+    void fetchDashboard(false);
+  }, [authLoading, isAuthenticated, fetchDashboard]);
+
+  const summary = data?.summary;
+  const statCards: StatCardConfig[] = [
+    {
+      label: 'Total MPOs',
+      value: summary?.total_mpos ?? 0,
+      icon: Users,
+      accentClass: 'text-[#3B82F6]',
+      iconBgClass: 'border-[#3B82F6]/30 bg-[#3B82F6]/10',
+    },
+    {
+      label: "Today's Visits",
+      value: summary?.todays_visits ?? 0,
+      icon: ClipboardCheck,
+      accentClass: 'text-[#10B981]',
+      iconBgClass: 'border-[#10B981]/30 bg-[#10B981]/10',
+    },
+    {
+      label: "Today's Prescriptions",
+      value: summary?.todays_prescriptions ?? 0,
+      icon: FileText,
+      accentClass: 'text-[#3B82F6]',
+      iconBgClass: 'border-[#3B82F6]/30 bg-[#3B82F6]/10',
+    },
+    {
+      label: 'Pending Doctor Approvals',
+      value: summary?.pending_doctor_approvals ?? 0,
+      icon: UserCheck,
+      accentClass: 'text-[#F59E0B]',
+      iconBgClass: 'border-[#F59E0B]/30 bg-[#F59E0B]/10',
+    },
+    {
+      label: 'Pending Tasks',
+      value: summary?.pending_tasks ?? 0,
+      icon: ListTodo,
+      accentClass: 'text-[#F59E0B]',
+      iconBgClass: 'border-[#F59E0B]/30 bg-[#F59E0B]/10',
+    },
+  ];
+
+  const mpoProgress: MpoChamberProgress[] = data?.mpo_progress ?? [];
+  const pendingRequests = data?.pending_doctor_requests ?? [];
+
+  return (
+    <DashboardShell
+      title="Operations Overview"
+      subtitle="Real-time field force performance, chamber coverage, and doctor approvals"
+      onRefresh={() => void fetchDashboard(true)}
+      isRefreshing={refreshing || loading}
+    >
+      {loading && !data ? (
+        <DashboardSkeleton />
+      ) : error && !data ? (
+        <div className="rounded-xl border border-[#EF4444]/30 bg-[#131A29] p-6">
+          <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#EF4444]/30 bg-[#EF4444]/10 text-[#EF4444]">
+                <AlertTriangle className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-sm font-semibold text-white">
+                  Unable to load dashboard data
+                </h2>
+                <p className="mt-1 text-sm text-slate-400">{error}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => void fetchDashboard(false)}
+              className="inline-flex h-9 shrink-0 items-center rounded-lg bg-[#3B82F6] px-4 text-sm font-medium text-white transition-colors hover:bg-blue-600"
+            >
+              Retry
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {error && (
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-[#EF4444]/40 bg-[#EF4444]/10 px-4 py-3 text-sm text-[#FCA5A5]">
+              <div className="flex items-center gap-2.5">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-[#EF4444]" />
+                <span>{error}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => void fetchDashboard(true)}
+                className="text-xs font-semibold text-white underline underline-offset-2"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
+          {/* Top Summary Stat Cards */}
+          <section aria-label="Key Metrics">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+              {statCards.map((card) => {
+                const Icon = card.icon;
+                return (
+                  <div
+                    key={card.label}
+                    className="rounded-xl border border-[#1F2937] bg-[#131A29] p-5 transition-colors hover:border-slate-700"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
+                        {card.label}
+                      </p>
+                      <div
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${card.iconBgClass} ${card.accentClass}`}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </div>
+                    </div>
+                    <p className="mt-3 text-2xl font-semibold tracking-tight text-white tabular-nums">
+                      {card.value.toLocaleString()}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Main Grid: Team MPO Chamber Progress + Pending Doctor Requests */}
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+            {/* Team MPO Chamber Progress */}
+            <section className="rounded-xl border border-[#1F2937] bg-[#131A29] xl:col-span-2">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1F2937] px-5 py-4">
+                <div>
+                  <h2 className="text-base font-semibold text-white">
+                    Team MPO Chamber Progress
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate-400">
+                    Daily visited vs. assigned chambers and prescription capture
+                  </p>
+                </div>
+                <span className="rounded-md border border-[#1F2937] bg-[#0B0F19] px-2.5 py-1 text-xs font-medium text-slate-300 tabular-nums">
+                  {mpoProgress.length} Active MPO{mpoProgress.length === 1 ? '' : 's'}
+                </span>
+              </div>
+
+              {mpoProgress.length === 0 ? (
+                <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+                  <Users className="h-8 w-8 text-slate-600" />
+                  <p className="mt-3 text-sm font-medium text-slate-300">
+                    No MPO progress records available
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    MPO visit and chamber metrics will appear here once field activity is synced.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {/* Desktop & Tablet Table */}
+                  <div className="hidden overflow-x-auto md:block">
+                    <table className="w-full border-collapse text-left text-sm">
+                      <thead>
+                        <tr className="border-b border-[#1F2937] bg-[#0B0F19]/40 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                          <th className="px-5 py-3">MPO</th>
+                          <th className="px-4 py-3">Territory</th>
+                          <th className="px-4 py-3">Visited / Assigned Chambers</th>
+                          <th className="px-4 py-3 text-right">Calls</th>
+                          <th className="px-4 py-3 text-right">Prescriptions</th>
+                          <th className="px-5 py-3 text-right">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#1F2937]">
+                        {mpoProgress.map((mpo) => (
+                          <tr
+                            key={String(mpo.mpo_id)}
+                            className="transition-colors hover:bg-[#0B0F19]/40"
+                          >
+                            <td className="px-5 py-3.5">
+                              <p className="font-medium text-white">{mpo.full_name}</p>
+                              {mpo.username && (
+                                <p className="text-xs text-slate-400">@{mpo.username}</p>
+                              )}
+                            </td>
+                            <td className="px-4 py-3.5 text-slate-300">
+                              <div className="inline-flex items-center gap-1.5">
+                                <MapPin className="h-3.5 w-3.5 text-slate-500" />
+                                <span>{mpo.territory_name}</span>
+                              </div>
+                            </td>
+                            <td className="px-4 py-3.5">
+                              <ProgressBar
+                                visited={mpo.visited_chambers}
+                                assigned={mpo.assigned_chambers}
+                              />
+                            </td>
+                            <td className="px-4 py-3.5 text-right font-medium text-slate-200 tabular-nums">
+                              {mpo.calls.toLocaleString()}
+                            </td>
+                            <td className="px-4 py-3.5 text-right font-medium text-[#10B981] tabular-nums">
+                              {mpo.prescriptions.toLocaleString()}
+                            </td>
+                            <td className="px-5 py-3.5 text-right">
+                              <Link
+                                href={`/dashboard/mpo-progress?mpoId=${encodeURIComponent(
+                                  String(mpo.mpo_id),
+                                )}&name=${encodeURIComponent(mpo.full_name)}`}
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-[#3B82F6]/60 hover:text-white"
+                              >
+                                <Building2 className="h-3.5 w-3.5 text-[#3B82F6]" />
+                                <span>View Chambers</span>
+                              </Link>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Mobile Cards */}
+                  <div className="divide-y divide-[#1F2937] md:hidden">
+                    {mpoProgress.map((mpo) => (
+                      <div key={String(mpo.mpo_id)} className="space-y-3 p-4">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <p className="text-sm font-semibold text-white">
+                              {mpo.full_name}
+                            </p>
+                            <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-400">
+                              <MapPin className="h-3 w-3 text-slate-500" />
+                              <span>{mpo.territory_name}</span>
+                            </p>
+                          </div>
+                          <Link
+                            href={`/dashboard/mpo-progress?mpoId=${encodeURIComponent(
+                              String(mpo.mpo_id),
+                            )}&name=${encodeURIComponent(mpo.full_name)}`}
+                            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#1F2937] bg-[#0B0F19] px-2.5 py-1.5 text-xs font-medium text-slate-200"
+                          >
+                            <span>View Chambers</span>
+                          </Link>
+                        </div>
+
+                        <ProgressBar
+                          visited={mpo.visited_chambers}
+                          assigned={mpo.assigned_chambers}
+                        />
+
+                        <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
+                          <div className="rounded-lg border border-[#1F2937] bg-[#0B0F19]/60 px-3 py-2">
+                            <span className="text-slate-400">Calls</span>
+                            <p className="mt-0.5 text-sm font-semibold text-white tabular-nums">
+                              {mpo.calls.toLocaleString()}
+                            </p>
+                          </div>
+                          <div className="rounded-lg border border-[#1F2937] bg-[#0B0F19]/60 px-3 py-2">
+                            <span className="text-slate-400">Prescriptions</span>
+                            <p className="mt-0.5 text-sm font-semibold text-[#10B981] tabular-nums">
+                              {mpo.prescriptions.toLocaleString()}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </section>
+
+            {/* Recent Pending Doctor Requests Preview Card */}
+            <section className="flex flex-col rounded-xl border border-[#1F2937] bg-[#131A29]">
+              <div className="flex items-center justify-between gap-3 border-b border-[#1F2937] px-5 py-4">
+                <div>
+                  <h2 className="text-base font-semibold text-white">
+                    Pending Doctor Requests
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate-400">
+                    New doctors awaiting manager approval
+                  </p>
+                </div>
+                {(summary?.pending_doctor_approvals ?? pendingRequests.length) > 0 && (
+                  <span className="rounded-md border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-2 py-0.5 text-xs font-semibold text-[#F59E0B] tabular-nums">
+                    {summary?.pending_doctor_approvals ?? pendingRequests.length}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex-1 p-4">
+                {pendingRequests.length === 0 ? (
+                  <div className="flex h-full min-h-[200px] flex-col items-center justify-center text-center">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#10B981]/30 bg-[#10B981]/10 text-[#10B981]">
+                      <CheckCircle2 className="h-5 w-5" />
+                    </div>
+                    <p className="mt-3 text-sm font-medium text-slate-200">
+                      All caught up
+                    </p>
+                    <p className="mt-1 max-w-[240px] text-xs text-slate-500">
+                      {(summary?.pending_doctor_approvals ?? 0) > 0
+                        ? `${summary?.pending_doctor_approvals} pending approval(s) ready to review in the Doctor Approvals queue.`
+                        : 'There are no pending doctor requests right now.'}
+                    </p>
+                  </div>
+                ) : (
+                  <ul className="space-y-3">
+                    {pendingRequests.slice(0, 5).map((req) => (
+                      <li
+                        key={String(req.id)}
+                        className="rounded-lg border border-[#1F2937] bg-[#0B0F19]/60 p-3.5 transition-colors hover:border-slate-700"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium text-white">
+                              {req.doctor_name}
+                            </p>
+                            {(req.specialty || req.degree) && (
+                              <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-slate-400">
+                                <Stethoscope className="h-3 w-3 shrink-0 text-slate-500" />
+                                <span className="truncate">
+                                  {[req.degree, req.specialty]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                                </span>
+                              </p>
+                            )}
+                          </div>
+                          <span className="shrink-0 rounded border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#F59E0B]">
+                            {req.status || 'PENDING'}
+                          </span>
+                        </div>
+
+                        {(req.territory_name || req.chamber_name || req.requested_by) && (
+                          <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-400">
+                            {(req.chamber_name || req.territory_name) && (
+                              <span className="truncate">
+                                {req.chamber_name || req.territory_name}
+                              </span>
+                            )}
+                            {req.requested_by && (
+                              <span className="text-slate-500">
+                                By {req.requested_by}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              {(pendingRequests.length > 0 ||
+                (summary?.pending_doctor_approvals ?? 0) > 0) && (
+                <div className="border-t border-[#1F2937] px-5 py-3.5">
+                  <Link
+                    href="/dashboard/approvals"
+                    className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#3B82F6]/30 bg-[#3B82F6]/10 px-4 py-2 text-xs font-semibold text-[#3B82F6] transition-colors hover:bg-[#3B82F6] hover:text-white"
+                  >
+                    <span>Go to Doctor Approvals</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              )}
+            </section>
+          </div>
+        </div>
+      )}
+    </DashboardShell>
+  );
+}
