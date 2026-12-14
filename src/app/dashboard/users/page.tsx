@@ -88,6 +88,23 @@ export default function UsersAndRolesPage() {
     setToast({ id: Date.now(), type, message });
   }, []);
 
+  // Identify whether a user row belongs to the currently logged-in admin
+  const isSelfAccount = useCallback(
+    (target: AdminUser | null | undefined): boolean => {
+      if (!user || !target) return false;
+      const currentId = Number(user.mpo_id);
+      if (Number.isFinite(currentId) && currentId > 0 && currentId === target.mpo_id) {
+        return true;
+      }
+      const currentCode = user.username?.trim().toLowerCase();
+      const targetCode = target.sap_employee_code?.trim().toLowerCase();
+      return Boolean(currentCode && targetCode && currentCode === targetCode);
+    },
+    [user],
+  );
+
+  const isEditingSelf = isSelfAccount(editingUser);
+
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setDebouncedSearch(searchInput.trim());
@@ -215,15 +232,18 @@ export default function UsersAndRolesPage() {
     setSubmittingUser(true);
     try {
       if (editingUser) {
+        // Keep own role and active status locked so an admin cannot lock themselves out
+        const safeRole = isEditingSelf ? editingUser.role : role;
+        const safeActive = isEditingSelf ? editingUser.is_active : isActive;
         await usersApi.update(editingUser.mpo_id, {
           full_name: fullName.trim(),
           mobile: mobile.trim(),
           email: email.trim() || null,
-          role,
-          is_active: isActive,
+          role: safeRole,
+          is_active: safeActive,
           territory_id: Number(territoryId),
           manager_id:
-            role === 'MPO' && managerId ? Number(managerId) : null,
+            safeRole === 'MPO' && managerId ? Number(managerId) : null,
         });
         showToast('success', `${fullName.trim()} updated successfully.`);
       } else {
@@ -256,6 +276,12 @@ export default function UsersAndRolesPage() {
   };
 
   const handleToggleActive = async (target: AdminUser) => {
+    // Prevent an admin from suspending or deactivating their own account
+    if (isSelfAccount(target)) {
+      showToast('error', 'You cannot suspend your own account.');
+      return;
+    }
+
     setTogglingId(target.mpo_id);
     try {
       const nextActive = !target.is_active;
@@ -462,6 +488,7 @@ export default function UsersAndRolesPage() {
                 <tbody className="divide-y divide-slate-200">
                   {users.map((item) => {
                     const isBusy = togglingId === item.mpo_id;
+                    const isSelf = isSelfAccount(item);
                     return (
                       <tr
                         key={item.mpo_id}
@@ -471,7 +498,14 @@ export default function UsersAndRolesPage() {
                           {item.sap_employee_code}
                         </td>
                         <td className="px-4 py-3.5">
-                          <p className="font-medium text-slate-900">{item.full_name}</p>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <p className="font-medium text-slate-900">{item.full_name}</p>
+                            {isSelf && (
+                              <span className="inline-flex rounded border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">
+                                You
+                              </span>
+                            )}
+                          </div>
                           {item.email && (
                             <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
                               <Mail className="h-3 w-3 text-slate-400" />
@@ -533,14 +567,20 @@ export default function UsersAndRolesPage() {
 
                             <button
                               type="button"
-                              disabled={isBusy}
+                              disabled={isBusy || isSelf}
                               onClick={() => void handleToggleActive(item)}
-                              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors disabled:opacity-50 ${
+                              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                                 item.is_active
                                   ? 'border-slate-300 bg-white text-slate-700 hover:border-red-200 hover:bg-red-50 hover:text-red-700'
                                   : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white'
                               }`}
-                              title={item.is_active ? 'Deactivate user' : 'Activate user'}
+                              title={
+                                isSelf
+                                  ? 'You cannot suspend your own account'
+                                  : item.is_active
+                                    ? 'Deactivate user'
+                                    : 'Activate user'
+                              }
                             >
                               <Power className="h-3.5 w-3.5" />
                               <span>{item.is_active ? 'Disable' : 'Enable'}</span>
@@ -558,6 +598,7 @@ export default function UsersAndRolesPage() {
             <div className="divide-y divide-slate-200 lg:hidden">
               {users.map((item) => {
                 const isBusy = togglingId === item.mpo_id;
+                const isSelf = isSelfAccount(item);
                 return (
                   <div key={item.mpo_id} className="space-y-3 p-4">
                     <div className="flex items-start justify-between gap-3">
@@ -566,6 +607,11 @@ export default function UsersAndRolesPage() {
                           <p className="text-sm font-semibold text-slate-900">
                             {item.full_name}
                           </p>
+                          {isSelf && (
+                            <span className="inline-flex rounded border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">
+                              You
+                            </span>
+                          )}
                           <RoleBadge role={item.role} />
                         </div>
                         <p className="mt-0.5 font-mono text-xs text-slate-500">
@@ -620,9 +666,16 @@ export default function UsersAndRolesPage() {
                       </button>
                       <button
                         type="button"
-                        disabled={isBusy}
+                        disabled={isBusy || isSelf}
                         onClick={() => void handleToggleActive(item)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 disabled:opacity-50"
+                        title={
+                          isSelf
+                            ? 'You cannot suspend your own account'
+                            : item.is_active
+                              ? 'Deactivate user'
+                              : 'Activate user'
+                        }
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <Power className="h-3 w-3" />
                         <span>{item.is_active ? 'Disable' : 'Enable'}</span>
@@ -785,13 +838,18 @@ export default function UsersAndRolesPage() {
                     id="user-role"
                     value={role}
                     onChange={(e) => setRole(e.target.value as UserRole)}
-                    disabled={submittingUser}
-                    className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                    disabled={submittingUser || isEditingSelf}
+                    className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
                   >
                     <option value="MPO">MPO</option>
                     <option value="MANAGER">MANAGER</option>
                     <option value="ADMIN">ADMIN</option>
                   </select>
+                  {isEditingSelf && (
+                    <p className="mt-1 text-[11px] text-amber-700">
+                      You cannot change your own role
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -845,16 +903,27 @@ export default function UsersAndRolesPage() {
               )}
 
               {editingUser && (
-                <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm">
-                  <span className="font-medium text-slate-700">Account Active Status</span>
-                  <input
-                    type="checkbox"
-                    checked={isActive}
-                    onChange={(e) => setIsActive(e.target.checked)}
-                    disabled={submittingUser}
-                    className="h-4 w-4 rounded border-slate-300 text-emerald-600"
-                  />
-                </label>
+                <div className="space-y-1">
+                  <label
+                    className={`flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm ${
+                      isEditingSelf ? 'cursor-not-allowed opacity-75' : 'cursor-pointer'
+                    }`}
+                  >
+                    <span className="font-medium text-slate-700">Account Active Status</span>
+                    <input
+                      type="checkbox"
+                      checked={isActive}
+                      onChange={(e) => setIsActive(e.target.checked)}
+                      disabled={submittingUser || isEditingSelf}
+                      className="h-4 w-4 rounded border-slate-300 text-emerald-600 disabled:cursor-not-allowed"
+                    />
+                  </label>
+                  {isEditingSelf && (
+                    <p className="text-[11px] text-amber-700">
+                      You cannot suspend your own account
+                    </p>
+                  )}
+                </div>
               )}
 
               {userFormError && (
