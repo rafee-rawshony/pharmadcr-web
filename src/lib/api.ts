@@ -230,18 +230,50 @@ function unwrapDataObject(payload: unknown): Record<string, unknown> {
     : root;
 }
 
+function cleanString(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  return String(value).trim();
+}
+
+function cleanNullableString(value: unknown): string | null {
+  const str = cleanString(value);
+  return str || null;
+}
+
+// Read object fields regardless of snake_case, UPPERCASE, or camelCase keys
+function pickField(
+  row: Record<string, unknown>,
+  keys: string[],
+): unknown {
+  for (const key of keys) {
+    if (key in row && row[key] !== undefined && row[key] !== null) {
+      return row[key];
+    }
+  }
+  const normalizedEntries = Object.entries(row);
+  for (const key of keys) {
+    const target = key.toLowerCase();
+    for (const [entryKey, entryValue] of normalizedEntries) {
+      if (
+        entryKey.toLowerCase() === target &&
+        entryValue !== undefined &&
+        entryValue !== null
+      ) {
+        return entryValue;
+      }
+    }
+  }
+  return undefined;
+}
+
 function unwrapArray(payload: unknown, keys: string[]): unknown[] {
   if (Array.isArray(payload)) return payload;
   if (!payload || typeof payload !== 'object') return [];
   const root = payload as Record<string, unknown>;
   if (Array.isArray(root.data)) return root.data;
   const source = unwrapDataObject(payload);
-  for (const key of keys) {
-    if (Array.isArray(source[key])) {
-      return source[key] as unknown[];
-    }
-  }
-  return [];
+  const found = pickField(source, keys);
+  return Array.isArray(found) ? found : [];
 }
 
 function normalizeUser(raw: Record<string, unknown>): AuthUser {
@@ -301,45 +333,55 @@ function normalizeDashboard(payload: unknown): ManagerDashboardData {
         ? (source.stats as Record<string, unknown>)
         : source;
 
-  const rawTeam = Array.isArray(source.team_activity)
-    ? source.team_activity
-    : Array.isArray(source.mpo_progress)
-      ? source.mpo_progress
-      : Array.isArray(source.team_mpo_progress)
-        ? source.team_mpo_progress
-        : Array.isArray(source.team_progress)
-          ? source.team_progress
-          : Array.isArray(source.mpos)
-            ? source.mpos
-            : [];
+  const rawTeam = unwrapArray(source, [
+    'team_activity',
+    'mpo_progress',
+    'team_mpo_progress',
+    'team_progress',
+    'mpos',
+  ]);
 
   const team_activity: MpoChamberProgress[] = rawTeam.map((item, idx) => {
     const row = (item && typeof item === 'object'
       ? item
       : {}) as Record<string, unknown>;
     const visited = toNumber(
-      row.visited_chambers ?? row.visited ?? row.visited_count,
+      pickField(row, ['visited_chambers', 'visited', 'visited_count']),
     );
     const assigned = toNumber(
-      row.assigned_chambers ?? row.assigned ?? row.total_chambers ?? row.target_chambers,
+      pickField(row, [
+        'assigned_chambers',
+        'assigned',
+        'total_chambers',
+        'target_chambers',
+      ]),
     );
     const pending = toNumber(
-      row.pending_chambers ?? row.not_visited_chambers,
+      pickField(row, ['pending_chambers', 'not_visited_chambers']),
       Math.max(0, assigned - visited),
     );
-    const visitCount = toNumber(row.visit_count ?? row.calls ?? row.total_calls ?? row.visits);
+    const visitCount = toNumber(
+      pickField(row, ['visit_count', 'calls', 'total_calls', 'visits']),
+    );
     const rxCount = toNumber(
-      row.prescription_count ?? row.prescriptions ?? row.total_prescriptions ?? row.rx_count,
+      pickField(row, [
+        'prescription_count',
+        'prescriptions',
+        'total_prescriptions',
+        'rx_count',
+      ]),
     );
 
     return {
-      mpo_id: toNumber(row.mpo_id ?? row.id, idx + 1),
-      full_name: String(row.full_name ?? row.mpo_name ?? row.name ?? 'Unknown MPO'),
-      username: row.username ? String(row.username) : undefined,
-      territory_name: String(
-        row.territory_name ?? row.territory ?? row.area_name ?? 'Unassigned',
-      ),
-      area_name: row.area_name ? String(row.area_name) : null,
+      mpo_id: toNumber(pickField(row, ['mpo_id', 'mpoId', 'id']), idx + 1),
+      full_name:
+        cleanString(pickField(row, ['full_name', 'fullName', 'mpo_name', 'name'])) ||
+        'Unknown MPO',
+      username: cleanNullableString(pickField(row, ['username', 'sap_employee_code'])) ?? undefined,
+      territory_name:
+        cleanString(pickField(row, ['territory_name', 'territoryName', 'territory', 'area_name'])) ||
+        'Unassigned',
+      area_name: cleanNullableString(pickField(row, ['area_name', 'areaName'])),
       visited_chambers: visited,
       assigned_chambers: assigned,
       pending_chambers: pending,
@@ -350,23 +392,21 @@ function normalizeDashboard(payload: unknown): ManagerDashboardData {
     };
   });
 
-  const rawTourPlans = Array.isArray(source.active_tour_plans)
-    ? source.active_tour_plans
-    : Array.isArray(source.tour_plans)
-      ? source.tour_plans
-      : [];
+  const rawTourPlans = unwrapArray(source, ['active_tour_plans', 'tour_plans']);
 
   const active_tour_plans: ActiveTourPlan[] = rawTourPlans.map((item, idx) => {
     const row = (item && typeof item === 'object'
       ? item
       : {}) as Record<string, unknown>;
     return {
-      plan_id: toNumber(row.plan_id ?? row.id, idx + 1),
-      doctor_id: toNumber(row.doctor_id),
-      mpo_id: toNumber(row.mpo_id),
-      mpo_name: String(row.mpo_name ?? row.full_name ?? 'Assigned MPO'),
-      planned_date: row.planned_date ? String(row.planned_date) : null,
-      status: String(row.status ?? 'PENDING').toUpperCase(),
+      plan_id: toNumber(pickField(row, ['plan_id', 'planId', 'id']), idx + 1),
+      doctor_id: toNumber(pickField(row, ['doctor_id', 'doctorId'])),
+      mpo_id: toNumber(pickField(row, ['mpo_id', 'mpoId'])),
+      mpo_name:
+        cleanString(pickField(row, ['mpo_name', 'mpoName', 'full_name', 'fullName'])) ||
+        'Assigned MPO',
+      planned_date: cleanNullableString(pickField(row, ['planned_date', 'plannedDate'])),
+      status: (cleanString(pickField(row, ['status'])) || 'PENDING').toUpperCase(),
     };
   });
 
@@ -484,22 +524,78 @@ function normalizePendingDoctors(payload: unknown): PendingDoctor[] {
   });
 }
 
+// Normalize doctor records from Oracle UPPERCASE, camelCase, or snake_case payloads
+function normalizeDoctor(
+  raw: Record<string, unknown>,
+  fallbackIndex: number,
+): MasterDoctor {
+  const title = cleanString(pickField(raw, ['title', 'TITLE']));
+  const rawName = cleanString(
+    pickField(raw, [
+      'full_name',
+      'FULL_NAME',
+      'fullName',
+      'doctor_name',
+      'DOCTOR_NAME',
+      'doctorName',
+      'name',
+      'NAME',
+    ]),
+  );
+
+  // Prefix doctor title cleanly without duplicating if already included
+  let displayName = rawName;
+  if (title && rawName) {
+    displayName = rawName.toLowerCase().startsWith(title.toLowerCase())
+      ? rawName
+      : `${title} ${rawName}`;
+  } else if (title && !rawName) {
+    displayName = title;
+  }
+
+  return {
+    doctor_id: toNumber(
+      pickField(raw, ['doctor_id', 'DOCTOR_ID', 'doctorId', 'id', 'ID']),
+      fallbackIndex + 1,
+    ),
+    doctor_name: displayName || 'Unnamed Doctor',
+    degree: cleanNullableString(pickField(raw, ['degree', 'DEGREE'])),
+    specialty: cleanNullableString(
+      pickField(raw, ['specialty', 'SPECIALTY', 'speciality', 'SPECIALITY']),
+    ),
+    category: cleanNullableString(pickField(raw, ['category', 'CATEGORY'])),
+    chamber_name: cleanNullableString(
+      pickField(raw, ['chamber_name', 'CHAMBER_NAME', 'chamberName']),
+    ),
+    chamber_address:
+      cleanString(
+        pickField(raw, [
+          'chamber_address',
+          'CHAMBER_ADDRESS',
+          'chamberAddress',
+          'address',
+          'ADDRESS',
+        ]),
+      ) || 'Address not specified',
+    territory_name: cleanNullableString(
+      pickField(raw, [
+        'territory_name',
+        'TERRITORY_NAME',
+        'territoryName',
+        'territory',
+        'TERRITORY',
+      ]),
+    ),
+  };
+}
+
 function normalizeMasterDoctors(payload: unknown): MasterDoctor[] {
   const rows = unwrapArray(payload, ['doctors', 'approved_doctors', 'items']);
   return rows.map((item, idx) => {
     const row = (item && typeof item === 'object'
       ? item
       : {}) as Record<string, unknown>;
-    return {
-      doctor_id: toNumber(row.doctor_id ?? row.id, idx + 1),
-      doctor_name: String(row.doctor_name ?? row.full_name ?? row.name ?? 'Unnamed Doctor'),
-      degree: row.degree ? String(row.degree) : null,
-      specialty: row.specialty ? String(row.specialty) : null,
-      category: row.category ? String(row.category) : null,
-      chamber_name: row.chamber_name ? String(row.chamber_name) : null,
-      chamber_address: String(row.chamber_address ?? row.address ?? 'Address not specified'),
-      territory_name: row.territory_name ? String(row.territory_name) : null,
-    };
+    return normalizeDoctor(row, idx);
   });
 }
 
