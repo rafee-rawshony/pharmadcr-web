@@ -33,9 +33,9 @@ interface NavItem {
 
 const COMMON_NAV_ITEMS: NavItem[] = [
   { label: 'Overview', href: '/dashboard', icon: LayoutDashboard },
-  { label: 'Doctor Approvals', href: '/dashboard/approvals', icon: UserCheck },
-  { label: 'Assign Tour Plan', href: '/dashboard/tour-plans', icon: CalendarRange },
-  { label: 'MPO Progress', href: '/dashboard/mpo-progress', icon: TrendingUp },
+  { label: 'Doctor Enlistment', href: '/dashboard/approvals', icon: UserCheck },
+  { label: 'Assign Call Plan', href: '/dashboard/call-plans', icon: CalendarRange },
+  { label: 'Call Plan Progress', href: '/dashboard/mpo-progress', icon: TrendingUp },
 ];
 
 // Restricted links only shown to ADMIN users

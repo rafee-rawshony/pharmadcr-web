@@ -28,26 +28,26 @@ interface StatCardConfig {
   iconBgClass: string;
 }
 
-function getProgressPercent(visited: number, assigned: number): number {
+function getProgressPercent(completed: number, assigned: number): number {
   if (assigned <= 0) return 0;
-  return Math.min(100, Math.round((visited / assigned) * 100));
+  return Math.min(100, Math.round((completed / assigned) * 100));
 }
 
 function ProgressBar({
-  visited,
+  completed,
   assigned,
 }: {
-  visited: number;
+  completed: number;
   assigned: number;
 }) {
-  const percent = getProgressPercent(visited, assigned);
-  const isComplete = assigned > 0 && visited >= assigned;
+  const percent = getProgressPercent(completed, assigned);
+  const isComplete = assigned > 0 && completed >= assigned;
 
   return (
     <div className="w-full min-w-[140px]">
       <div className="mb-1.5 flex items-center justify-between text-xs tabular-nums">
         <span className="font-medium text-slate-700">
-          {visited} / {assigned}
+          {completed} / {assigned}
         </span>
         <span
           className={
@@ -91,7 +91,7 @@ function DashboardSkeleton() {
   );
 }
 
-// Manager and Admin overview page displaying daily field metrics
+// Manager and Admin overview displaying daily Doctor Calls, Rx Captures, and Call Plan progress
 export default function DashboardOverviewPage() {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const [data, setData] = useState<ManagerDashboardData | null>(null);
@@ -139,28 +139,28 @@ export default function DashboardOverviewPage() {
       iconBgClass: 'border-blue-200 bg-blue-50',
     },
     {
-      label: "Today's Visits",
+      label: "Today's Doctor Calls",
       value: summary?.todays_visits ?? 0,
       icon: ClipboardCheck,
       accentClass: 'text-emerald-600',
       iconBgClass: 'border-emerald-200 bg-emerald-50',
     },
     {
-      label: "Today's Prescriptions",
+      label: "Today's Rx Captures",
       value: summary?.todays_prescriptions ?? 0,
       icon: FileText,
       accentClass: 'text-blue-600',
       iconBgClass: 'border-blue-200 bg-blue-50',
     },
     {
-      label: 'Pending Doctor Approvals',
+      label: 'Pending Doctor Enlistments',
       value: summary?.pending_doctor_approvals ?? 0,
       icon: UserCheck,
       accentClass: 'text-amber-600',
       iconBgClass: 'border-amber-200 bg-amber-50',
     },
     {
-      label: 'Pending Tasks',
+      label: 'Pending Enlistment Tasks',
       value: summary?.pending_tasks ?? 0,
       icon: ListTodo,
       accentClass: 'text-amber-600',
@@ -174,7 +174,7 @@ export default function DashboardOverviewPage() {
   return (
     <DashboardShell
       title="Operations Overview"
-      subtitle="Real-time field force performance, chamber coverage, and doctor approvals"
+      subtitle="Real-time field force performance, Call Plan coverage, and Doctor Enlistments"
       onRefresh={() => void fetchDashboard(true)}
       isRefreshing={refreshing || loading}
     >
@@ -250,17 +250,17 @@ export default function DashboardOverviewPage() {
             </div>
           </section>
 
-          {/* Main Grid: Team MPO Chamber Progress + Pending Doctor Requests */}
+          {/* Main Grid: Team MPO Call Plan Progress + Pending Doctor Enlistments */}
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-            {/* Team MPO Chamber Progress */}
+            {/* Team MPO Call Plan Progress */}
             <section className="rounded-xl border border-slate-200 bg-white shadow-sm xl:col-span-2">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
                 <div>
                   <h2 className="text-base font-semibold text-slate-900">
-                    Team MPO Chamber Progress
+                    Team MPO Call Plan Progress
                   </h2>
                   <p className="mt-0.5 text-xs text-slate-500">
-                    Daily visited vs. assigned chambers and prescription capture
+                    Completed vs. assigned Call Plan chambers and Rx capture
                   </p>
                 </div>
                 <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 tabular-nums">
@@ -272,10 +272,10 @@ export default function DashboardOverviewPage() {
                 <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
                   <Users className="h-8 w-8 text-slate-400" />
                   <p className="mt-3 text-sm font-medium text-slate-700">
-                    No MPO progress records available
+                    No MPO Call Plan records available
                   </p>
                   <p className="mt-1 text-xs text-slate-500">
-                    MPO visit and chamber metrics will appear here once field activity is synced.
+                    MPO Doctor Calls and Call Plan metrics will appear here once field activity is synced.
                   </p>
                 </div>
               ) : (
@@ -287,9 +287,9 @@ export default function DashboardOverviewPage() {
                         <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                           <th className="px-5 py-3">MPO</th>
                           <th className="px-4 py-3">Territory</th>
-                          <th className="px-4 py-3">Visited / Assigned Chambers</th>
-                          <th className="px-4 py-3 text-right">Calls</th>
-                          <th className="px-4 py-3 text-right">Prescriptions</th>
+                          <th className="px-4 py-3">Completed / Assigned Calls</th>
+                          <th className="px-4 py-3 text-right">Doctor Calls</th>
+                          <th className="px-4 py-3 text-right">Rx</th>
                           <th className="px-5 py-3 text-right">Action</th>
                         </tr>
                       </thead>
@@ -313,15 +313,15 @@ export default function DashboardOverviewPage() {
                             </td>
                             <td className="px-4 py-3.5">
                               <ProgressBar
-                                visited={mpo.visited_chambers}
-                                assigned={mpo.assigned_chambers}
+                                completed={mpo.completed_calls}
+                                assigned={mpo.assigned_calls}
                               />
                             </td>
                             <td className="px-4 py-3.5 text-right font-medium text-slate-700 tabular-nums">
-                              {mpo.calls.toLocaleString()}
+                              {mpo.visit_count.toLocaleString()}
                             </td>
                             <td className="px-4 py-3.5 text-right font-semibold text-emerald-700 tabular-nums">
-                              {mpo.prescriptions.toLocaleString()}
+                              {mpo.prescription_count.toLocaleString()}
                             </td>
                             <td className="px-5 py-3.5 text-right">
                               <Link
@@ -331,7 +331,7 @@ export default function DashboardOverviewPage() {
                                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
                               >
                                 <Building2 className="h-3.5 w-3.5 text-blue-600" />
-                                <span>View Chambers</span>
+                                <span>Inspect Call Plan</span>
                               </Link>
                             </td>
                           </tr>
@@ -360,26 +360,26 @@ export default function DashboardOverviewPage() {
                             )}&name=${encodeURIComponent(mpo.full_name)}`}
                             className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                           >
-                            <span>View Chambers</span>
+                            <span>Inspect Call Plan</span>
                           </Link>
                         </div>
 
                         <ProgressBar
-                          visited={mpo.visited_chambers}
-                          assigned={mpo.assigned_chambers}
+                          completed={mpo.completed_calls}
+                          assigned={mpo.assigned_calls}
                         />
 
                         <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
                           <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
-                            <span className="text-slate-500">Calls</span>
+                            <span className="text-slate-500">Doctor Calls</span>
                             <p className="mt-0.5 text-sm font-semibold text-slate-900 tabular-nums">
-                              {mpo.calls.toLocaleString()}
+                              {mpo.visit_count.toLocaleString()}
                             </p>
                           </div>
                           <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
-                            <span className="text-slate-500">Prescriptions</span>
+                            <span className="text-slate-500">Rx</span>
                             <p className="mt-0.5 text-sm font-semibold text-emerald-700 tabular-nums">
-                              {mpo.prescriptions.toLocaleString()}
+                              {mpo.prescription_count.toLocaleString()}
                             </p>
                           </div>
                         </div>
@@ -390,15 +390,15 @@ export default function DashboardOverviewPage() {
               )}
             </section>
 
-            {/* Recent Pending Doctor Requests Preview Card */}
+            {/* Recent Pending Doctor Enlistments Preview Card */}
             <section className="flex flex-col rounded-xl border border-slate-200 bg-white shadow-sm">
               <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
                 <div>
                   <h2 className="text-base font-semibold text-slate-900">
-                    Pending Doctor Requests
+                    Pending Doctor Enlistments
                   </h2>
                   <p className="mt-0.5 text-xs text-slate-500">
-                    New doctors awaiting manager approval
+                    New doctors awaiting manager verification
                   </p>
                 </div>
                 {(summary?.pending_doctor_approvals ?? pendingRequests.length) > 0 && (
@@ -419,8 +419,8 @@ export default function DashboardOverviewPage() {
                     </p>
                     <p className="mt-1 max-w-[240px] text-xs text-slate-500">
                       {(summary?.pending_doctor_approvals ?? 0) > 0
-                        ? `${summary?.pending_doctor_approvals} pending approval(s) ready to review in the Doctor Approvals queue.`
-                        : 'There are no pending doctor requests right now.'}
+                        ? `${summary?.pending_doctor_approvals} pending enlistment(s) ready to review in Doctor Enlistment Approvals.`
+                        : 'There are no pending doctor enlistments right now.'}
                     </p>
                   </div>
                 ) : (
@@ -478,7 +478,7 @@ export default function DashboardOverviewPage() {
                     href="/dashboard/approvals"
                     className="flex w-full items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-600 hover:text-white"
                   >
-                    <span>Go to Doctor Approvals</span>
+                    <span>Go to Doctor Enlistment</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>

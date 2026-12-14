@@ -23,26 +23,26 @@ import { ApiError, dashboardApi } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { MpoChamberBreakdown, MpoChamberProgress } from '@/types/dashboard';
 
-function getProgressPercent(visited: number, assigned: number): number {
+function getProgressPercent(completed: number, assigned: number): number {
   if (assigned <= 0) return 0;
-  return Math.min(100, Math.round((visited / assigned) * 100));
+  return Math.min(100, Math.round((completed / assigned) * 100));
 }
 
-function ChamberProgressBar({
-  visited,
+function CallPlanProgressBar({
+  completed,
   assigned,
 }: {
-  visited: number;
+  completed: number;
   assigned: number;
 }) {
-  const percent = getProgressPercent(visited, assigned);
-  const isComplete = assigned > 0 && visited >= assigned;
+  const percent = getProgressPercent(completed, assigned);
+  const isComplete = assigned > 0 && completed >= assigned;
 
   return (
     <div className="w-full min-w-[150px]">
       <div className="mb-1.5 flex items-center justify-between text-xs tabular-nums">
         <span className="font-medium text-slate-700">
-          {visited} / {assigned}
+          {completed} / {assigned}
         </span>
         <span
           className={
@@ -77,7 +77,7 @@ function formatVisitDate(rawDate: string): string {
   });
 }
 
-// MPO chamber coverage table with slide-over visited/pending breakdown
+// MPO Call Plan progress list with Pending/Visited chamber breakdown drawer
 function MpoProgressContent() {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const searchParams = useSearchParams();
@@ -92,12 +92,12 @@ function MpoProgressContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [territoryFilter, setTerritoryFilter] = useState('ALL');
 
-  // Chamber breakdown drawer state
+  // Call Plan breakdown drawer state
   const [selectedMpo, setSelectedMpo] = useState<MpoChamberProgress | null>(null);
   const [breakdown, setBreakdown] = useState<MpoChamberBreakdown | null>(null);
   const [breakdownLoading, setBreakdownLoading] = useState(false);
   const [breakdownError, setBreakdownError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'NOT_VISITED' | 'VISITED'>('NOT_VISITED');
+  const [activeTab, setActiveTab] = useState<'PENDING' | 'VISITED'>('PENDING');
   const [autoOpenedFromQuery, setAutoOpenedFromQuery] = useState(false);
 
   const fetchMpoSummary = useCallback(async (isManualRefresh = false) => {
@@ -115,7 +115,7 @@ function MpoProgressContent() {
       const msg =
         err instanceof ApiError || err instanceof Error
           ? err.message
-          : 'Failed to load MPO progress summary.';
+          : 'Failed to load Call Plan progress summary.';
       setError(msg);
     } finally {
       setLoading(false);
@@ -123,21 +123,21 @@ function MpoProgressContent() {
     }
   }, []);
 
-  const loadMpoBreakdown = useCallback(async (mpo: MpoChamberProgress) => {
+  const loadMpoCallPlan = useCallback(async (mpo: MpoChamberProgress) => {
     setSelectedMpo(mpo);
-    setActiveTab('NOT_VISITED');
+    setActiveTab('PENDING');
     setBreakdown(null);
     setBreakdownError(null);
     setBreakdownLoading(true);
 
     try {
-      const result = await dashboardApi.getMpoChambers(mpo.mpo_id);
+      const result = await dashboardApi.getMpoCallPlan(mpo.mpo_id);
       setBreakdown(result);
     } catch (err) {
       const msg =
         err instanceof ApiError || err instanceof Error
           ? err.message
-          : 'Failed to load chamber breakdown.';
+          : 'Failed to load Call Plan details.';
       setBreakdownError(msg);
     } finally {
       setBreakdownLoading(false);
@@ -149,7 +149,7 @@ function MpoProgressContent() {
     void fetchMpoSummary(false);
   }, [authLoading, isAuthenticated, fetchMpoSummary]);
 
-  // Auto-open drawer when navigated from Overview "View Chambers" link
+  // Auto-open drawer when navigated from Overview "Inspect Call Plan" link
   useEffect(() => {
     if (autoOpenedFromQuery || !initialMpoIdParam || loading) return;
     const numericId = Number(initialMpoIdParam);
@@ -159,6 +159,8 @@ function MpoProgressContent() {
       mpo_id: numericId,
       full_name: initialMpoNameParam || `MPO #${numericId}`,
       territory_name: 'Assigned Territory',
+      completed_calls: 0,
+      assigned_calls: 0,
       visited_chambers: 0,
       assigned_chambers: 0,
       pending_chambers: 0,
@@ -169,14 +171,14 @@ function MpoProgressContent() {
     };
 
     setAutoOpenedFromQuery(true);
-    void loadMpoBreakdown(matched);
+    void loadMpoCallPlan(matched);
   }, [
     autoOpenedFromQuery,
     initialMpoIdParam,
     initialMpoNameParam,
     loading,
     mpos,
-    loadMpoBreakdown,
+    loadMpoCallPlan,
   ]);
 
   // Close drawer on Escape key
@@ -215,14 +217,14 @@ function MpoProgressContent() {
   const handleManualRefresh = () => {
     void fetchMpoSummary(true);
     if (selectedMpo) {
-      void loadMpoBreakdown(selectedMpo);
+      void loadMpoCallPlan(selectedMpo);
     }
   };
 
   return (
     <DashboardShell
-      title="MPO Chamber Progress"
-      subtitle="Monitor subordinate MPO chamber visits, GPS distances, and prescriptions"
+      title="Call Plan Progress"
+      subtitle="Monitor subordinate MPO Call Plan completion, GPS distances, and Rx captures"
       onRefresh={handleManualRefresh}
       isRefreshing={refreshing || loading}
     >
@@ -284,7 +286,7 @@ function MpoProgressContent() {
                 <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
                 <div>
                   <h2 className="text-sm font-semibold text-slate-900">
-                    Unable to load MPO summary
+                    Unable to load MPO Call Plan summary
                   </h2>
                   <p className="mt-1 text-sm text-slate-600">{error}</p>
                 </div>
@@ -305,7 +307,7 @@ function MpoProgressContent() {
               No MPOs match your current filters
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              Adjust your search query or territory filter to inspect team progress.
+              Adjust your search query or territory filter to inspect Call Plan progress.
             </p>
           </div>
         ) : (
@@ -317,11 +319,11 @@ function MpoProgressContent() {
                   <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                     <th className="px-5 py-3">MPO</th>
                     <th className="px-4 py-3">Territory</th>
-                    <th className="px-4 py-3">Visited / Assigned</th>
+                    <th className="px-4 py-3">Completed / Assigned Calls</th>
                     <th className="px-4 py-3 text-right">Pending</th>
-                    <th className="px-4 py-3 text-right">Visits</th>
-                    <th className="px-4 py-3 text-right">Prescriptions</th>
-                    <th className="px-5 py-3 text-right">Chambers</th>
+                    <th className="px-4 py-3 text-right">Doctor Calls</th>
+                    <th className="px-4 py-3 text-right">Rx</th>
+                    <th className="px-5 py-3 text-right">Call Plan</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
@@ -330,7 +332,7 @@ function MpoProgressContent() {
                     return (
                       <tr
                         key={mpo.mpo_id}
-                        onClick={() => void loadMpoBreakdown(mpo)}
+                        onClick={() => void loadMpoCallPlan(mpo)}
                         className={`cursor-pointer transition-colors ${
                           isSelected
                             ? 'bg-blue-50/70'
@@ -350,9 +352,9 @@ function MpoProgressContent() {
                           </span>
                         </td>
                         <td className="px-4 py-3.5">
-                          <ChamberProgressBar
-                            visited={mpo.visited_chambers}
-                            assigned={mpo.assigned_chambers}
+                          <CallPlanProgressBar
+                            completed={mpo.completed_calls}
+                            assigned={mpo.assigned_calls}
                           />
                         </td>
                         <td className="px-4 py-3.5 text-right tabular-nums">
@@ -378,11 +380,11 @@ function MpoProgressContent() {
                         >
                           <button
                             type="button"
-                            onClick={() => void loadMpoBreakdown(mpo)}
+                            onClick={() => void loadMpoCallPlan(mpo)}
                             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
                           >
                             <Building2 className="h-3.5 w-3.5 text-blue-600" />
-                            <span>Inspect</span>
+                            <span>Inspect Call Plan</span>
                           </button>
                         </td>
                       </tr>
@@ -397,7 +399,7 @@ function MpoProgressContent() {
               {filteredMpos.map((mpo) => (
                 <div
                   key={mpo.mpo_id}
-                  onClick={() => void loadMpoBreakdown(mpo)}
+                  onClick={() => void loadMpoCallPlan(mpo)}
                   className="cursor-pointer space-y-3 p-4 transition-colors hover:bg-slate-50"
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -414,18 +416,18 @@ function MpoProgressContent() {
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        void loadMpoBreakdown(mpo);
+                        void loadMpoCallPlan(mpo);
                       }}
                       className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
                     >
                       <Building2 className="h-3.5 w-3.5 text-blue-600" />
-                      <span>Inspect</span>
+                      <span>Inspect Call Plan</span>
                     </button>
                   </div>
 
-                  <ChamberProgressBar
-                    visited={mpo.visited_chambers}
-                    assigned={mpo.assigned_chambers}
+                  <CallPlanProgressBar
+                    completed={mpo.completed_calls}
+                    assigned={mpo.assigned_calls}
                   />
 
                   <div className="grid grid-cols-3 gap-2 text-xs">
@@ -436,7 +438,7 @@ function MpoProgressContent() {
                       </p>
                     </div>
                     <div className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2">
-                      <span className="text-slate-500">Visits</span>
+                      <span className="text-slate-500">Doctor Calls</span>
                       <p className="mt-0.5 font-semibold text-slate-900 tabular-nums">
                         {mpo.visit_count}
                       </p>
@@ -455,7 +457,7 @@ function MpoProgressContent() {
         )}
       </div>
 
-      {/* Chamber Breakdown Slide-over Drawer */}
+      {/* Call Plan Breakdown Slide-over Drawer */}
       {selectedMpo && (
         <div
           className="fixed inset-0 z-50 flex justify-end bg-slate-900/50"
@@ -482,25 +484,25 @@ function MpoProgressContent() {
                 type="button"
                 onClick={() => setSelectedMpo(null)}
                 className="rounded-lg border border-slate-300 bg-white p-1.5 text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-                aria-label="Close chamber breakdown"
+                aria-label="Close Call Plan breakdown"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            {/* Tabs */}
+            {/* Tabs: Pending Chambers & Visited Chambers */}
             <div className="grid grid-cols-2 border-b border-slate-200 bg-slate-50 px-5 pt-3">
               <button
                 type="button"
-                onClick={() => setActiveTab('NOT_VISITED')}
+                onClick={() => setActiveTab('PENDING')}
                 className={`flex items-center justify-center gap-2 border-b-2 pb-3 text-xs font-semibold transition-colors ${
-                  activeTab === 'NOT_VISITED'
+                  activeTab === 'PENDING'
                     ? 'border-amber-600 text-slate-900'
                     : 'border-transparent text-slate-500 hover:text-slate-800'
                 }`}
               >
                 <Clock className="h-3.5 w-3.5 text-amber-600" />
-                <span>Not Visited</span>
+                <span>Pending Chambers</span>
                 <span className="rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-700 tabular-nums">
                   {breakdown?.not_visited_chambers.length ??
                     selectedMpo.pending_chambers}
@@ -517,10 +519,10 @@ function MpoProgressContent() {
                 }`}
               >
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                <span>Visited</span>
+                <span>Visited Chambers</span>
                 <span className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[11px] text-emerald-700 tabular-nums">
                   {breakdown?.visited_chambers.length ??
-                    selectedMpo.visited_chambers}
+                    selectedMpo.completed_calls}
                 </span>
               </button>
             </div>
@@ -540,26 +542,26 @@ function MpoProgressContent() {
                 <div className="rounded-xl border border-red-200 bg-white p-5 text-center shadow-sm">
                   <AlertTriangle className="mx-auto h-6 w-6 text-red-600" />
                   <p className="mt-2 text-sm font-medium text-slate-900">
-                    Could not load chamber details
+                    Could not load Call Plan details
                   </p>
                   <p className="mt-1 text-xs text-slate-600">{breakdownError}</p>
                   <button
                     type="button"
-                    onClick={() => void loadMpoBreakdown(selectedMpo)}
+                    onClick={() => void loadMpoCallPlan(selectedMpo)}
                     className="mt-4 inline-flex h-8 items-center rounded-lg bg-blue-600 px-3.5 text-xs font-medium text-white hover:bg-blue-700"
                   >
                     Retry
                   </button>
                 </div>
-              ) : activeTab === 'NOT_VISITED' ? (
+              ) : activeTab === 'PENDING' ? (
                 (breakdown?.not_visited_chambers.length ?? 0) === 0 ? (
                   <div className="flex flex-col items-center justify-center py-12 text-center">
                     <CheckCircle2 className="h-8 w-8 text-emerald-600" />
                     <p className="mt-3 text-sm font-medium text-slate-900">
-                      All assigned chambers visited
+                      All Call Plan chambers completed
                     </p>
                     <p className="mt-1 text-xs text-slate-500">
-                      This MPO has no pending chambers left in the active cycle.
+                      This MPO has no pending chambers left in the active Call Plan.
                     </p>
                   </div>
                 ) : (
@@ -615,13 +617,14 @@ function MpoProgressContent() {
                     No visited chambers yet
                   </p>
                   <p className="mt-1 text-xs text-slate-500">
-                    Completed chamber visits will appear here once synced.
+                    Completed Doctor Calls will appear here once synced.
                   </p>
                 </div>
               ) : (
                 <ul className="space-y-3">
                   {breakdown?.visited_chambers.map((visit, idx) => {
-                    const isMorning = visit.shift === 'MORNING';
+                    const shiftLabel = visit.visit_shift || visit.shift || 'MORNING';
+                    const isMorning = shiftLabel === 'MORNING';
                     return (
                       <li
                         key={`${visit.doctor_id}-${idx}`}
@@ -648,7 +651,7 @@ function MpoProgressContent() {
                                 : 'border-amber-200 bg-amber-50 text-amber-700'
                             }`}
                           >
-                            {visit.shift || 'MORNING'}
+                            {shiftLabel}
                           </span>
                         </div>
 
@@ -670,7 +673,7 @@ function MpoProgressContent() {
 
                           <div className="flex items-center gap-1.5 font-semibold text-emerald-700 tabular-nums">
                             <FileText className="h-3.5 w-3.5 shrink-0" />
-                            <span>{visit.prescription_count} Prescriptions</span>
+                            <span>{visit.prescription_count} Rx</span>
                           </div>
                         </div>
 

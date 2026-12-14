@@ -38,6 +38,14 @@ export function middleware(request: NextRequest) {
       return NextResponse.redirect(new URL('/login', request.url));
     }
 
+    // Redirect legacy tour-plans URL to call-plans
+    if (
+      pathname === '/dashboard/tour-plans' ||
+      pathname.startsWith('/dashboard/tour-plans/')
+    ) {
+      return NextResponse.redirect(new URL('/dashboard/call-plans', request.url));
+    }
+
     const isAdminRoute = ADMIN_ONLY_PREFIXES.some(
       (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
     );

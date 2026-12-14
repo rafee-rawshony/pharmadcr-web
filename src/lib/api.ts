@@ -11,8 +11,8 @@ import {
   UserRole,
 } from '@/types/auth';
 import {
-  ActiveTourPlan,
-  AssignTourPlanPayload,
+  ActiveCallPlan,
+  AssignCallPlanPayload,
   DashboardSummary,
   ManagerDashboardData,
   MasterDoctor,
@@ -345,11 +345,17 @@ function normalizeDashboard(payload: unknown): ManagerDashboardData {
     const row = (item && typeof item === 'object'
       ? item
       : {}) as Record<string, unknown>;
-    const visited = toNumber(
-      pickField(row, ['visited_chambers', 'visited', 'visited_count']),
+    const completed = toNumber(
+      pickField(row, [
+        'completed_calls',
+        'visited_chambers',
+        'visited',
+        'visited_count',
+      ]),
     );
     const assigned = toNumber(
       pickField(row, [
+        'assigned_calls',
         'assigned_chambers',
         'assigned',
         'total_chambers',
@@ -357,18 +363,24 @@ function normalizeDashboard(payload: unknown): ManagerDashboardData {
       ]),
     );
     const pending = toNumber(
-      pickField(row, ['pending_chambers', 'not_visited_chambers']),
-      Math.max(0, assigned - visited),
+      pickField(row, ['pending_chambers', 'pending_calls', 'not_visited_chambers']),
+      Math.max(0, assigned - completed),
     );
     const visitCount = toNumber(
-      pickField(row, ['visit_count', 'calls', 'total_calls', 'visits']),
+      pickField(row, [
+        'visit_count',
+        'doctor_calls',
+        'calls',
+        'total_calls',
+        'visits',
+      ]),
     );
     const rxCount = toNumber(
       pickField(row, [
         'prescription_count',
+        'rx_count',
         'prescriptions',
         'total_prescriptions',
-        'rx_count',
       ]),
     );
 
@@ -382,7 +394,9 @@ function normalizeDashboard(payload: unknown): ManagerDashboardData {
         cleanString(pickField(row, ['territory_name', 'territoryName', 'territory', 'area_name'])) ||
         'Unassigned',
       area_name: cleanNullableString(pickField(row, ['area_name', 'areaName'])),
-      visited_chambers: visited,
+      completed_calls: completed,
+      assigned_calls: assigned,
+      visited_chambers: completed,
       assigned_chambers: assigned,
       pending_chambers: pending,
       calls: visitCount,
@@ -392,9 +406,15 @@ function normalizeDashboard(payload: unknown): ManagerDashboardData {
     };
   });
 
-  const rawTourPlans = unwrapArray(source, ['active_tour_plans', 'tour_plans']);
+  // Read active_call_plans with fallback to active_tour_plans for backwards compatibility
+  const rawCallPlans = unwrapArray(source, [
+    'active_call_plans',
+    'active_tour_plans',
+    'call_plans',
+    'tour_plans',
+  ]);
 
-  const active_tour_plans: ActiveTourPlan[] = rawTourPlans.map((item, idx) => {
+  const active_call_plans: ActiveCallPlan[] = rawCallPlans.map((item, idx) => {
     const row = (item && typeof item === 'object'
       ? item
       : {}) as Record<string, unknown>;
@@ -447,25 +467,41 @@ function normalizeDashboard(payload: unknown): ManagerDashboardData {
 
   const summary: DashboardSummary = {
     total_mpos: toNumber(
-      summarySource.total_mpos ?? summarySource.mpo_count,
+      pickField(summarySource, ['total_mpos', 'mpo_count']),
       team_activity.length,
     ),
     todays_visits: toNumber(
-      summarySource.todays_visits ?? summarySource.today_visits ?? summarySource.visits_today,
+      pickField(summarySource, [
+        'todays_doctor_calls',
+        'todays_visits',
+        'today_visits',
+        'visits_today',
+      ]),
     ),
     todays_prescriptions: toNumber(
-      summarySource.todays_prescriptions ??
-        summarySource.today_prescriptions ??
-        summarySource.prescriptions_today,
+      pickField(summarySource, [
+        'todays_rx_captures',
+        'todays_prescriptions',
+        'today_prescriptions',
+        'prescriptions_today',
+      ]),
     ),
     pending_doctor_approvals: toNumber(
-      summarySource.pending_doctor_approvals ??
-        summarySource.pending_approvals ??
-        summarySource.pending_doctors_count,
+      pickField(summarySource, [
+        'pending_doctor_enlistments',
+        'pending_doctor_approvals',
+        'pending_approvals',
+        'pending_doctors_count',
+      ]),
       pending_doctor_requests.length,
     ),
     pending_tasks: toNumber(
-      summarySource.pending_tasks ?? summarySource.open_tasks ?? summarySource.tasks_pending,
+      pickField(summarySource, [
+        'pending_enlistment_tasks',
+        'pending_tasks',
+        'open_tasks',
+        'tasks_pending',
+      ]),
     ),
   };
 
@@ -473,7 +509,8 @@ function normalizeDashboard(payload: unknown): ManagerDashboardData {
     summary,
     mpo_progress: team_activity,
     team_activity,
-    active_tour_plans,
+    active_call_plans,
+    active_tour_plans: active_call_plans,
     pending_doctor_requests,
   };
 }
@@ -599,33 +636,33 @@ function normalizeMasterDoctors(payload: unknown): MasterDoctor[] {
   });
 }
 
-function normalizeMpoChambers(
+function normalizeMpoCallPlan(
   payload: unknown,
   mpoId: number,
 ): MpoChamberBreakdown {
   const source = unwrapDataObject(payload);
-  const rawNotVisited = Array.isArray(source.not_visited_chambers)
-    ? source.not_visited_chambers
-    : Array.isArray(source.pending_chambers)
-      ? source.pending_chambers
-      : [];
-  const rawVisited = Array.isArray(source.visited_chambers)
-    ? source.visited_chambers
-    : [];
+  const rawNotVisited = unwrapArray(source, [
+    'not_visited_chambers',
+    'pending_chambers',
+  ]);
+  const rawVisited = unwrapArray(source, ['visited_chambers']);
 
   const not_visited_chambers: NotVisitedChamber[] = rawNotVisited.map((item, idx) => {
     const row = (item && typeof item === 'object'
       ? item
       : {}) as Record<string, unknown>;
     return {
-      doctor_id: toNumber(row.doctor_id ?? row.id, idx + 1),
-      doctor_name: String(row.doctor_name ?? row.full_name ?? row.name ?? 'Doctor'),
-      degree: row.degree ? String(row.degree) : null,
-      specialty: row.specialty ? String(row.specialty) : null,
-      chamber_name: row.chamber_name ? String(row.chamber_name) : null,
-      chamber_address: String(row.chamber_address ?? row.address ?? 'Address not provided'),
-      planned_date: row.planned_date ? String(row.planned_date) : null,
-      status: row.status ? String(row.status) : null,
+      doctor_id: toNumber(pickField(row, ['doctor_id', 'id']), idx + 1),
+      doctor_name:
+        cleanString(pickField(row, ['doctor_name', 'full_name', 'name'])) || 'Doctor',
+      degree: cleanNullableString(pickField(row, ['degree'])),
+      specialty: cleanNullableString(pickField(row, ['specialty', 'speciality'])),
+      chamber_name: cleanNullableString(pickField(row, ['chamber_name'])),
+      chamber_address:
+        cleanString(pickField(row, ['chamber_address', 'address'])) ||
+        'Address not provided',
+      planned_date: cleanNullableString(pickField(row, ['planned_date'])),
+      status: cleanNullableString(pickField(row, ['status'])),
     };
   });
 
@@ -633,31 +670,38 @@ function normalizeMpoChambers(
     const row = (item && typeof item === 'object'
       ? item
       : {}) as Record<string, unknown>;
+    const shiftValue = (
+      cleanString(pickField(row, ['visit_shift', 'shift'])) || 'MORNING'
+    ).toUpperCase();
     return {
-      doctor_id: toNumber(row.doctor_id ?? row.id, idx + 1),
-      doctor_name: String(row.doctor_name ?? row.full_name ?? row.name ?? 'Doctor'),
-      chamber_name: row.chamber_name ? String(row.chamber_name) : null,
-      chamber_address: row.chamber_address
-        ? String(row.chamber_address)
-        : row.address
-          ? String(row.address)
-          : null,
-      visit_date: String(row.visit_date ?? row.visited_at ?? row.created_at ?? ''),
-      shift: String(row.shift ?? row.visit_shift ?? 'MORNING').toUpperCase(),
-      distance_meters: toNullableNumber(row.distance_meters ?? row.gps_distance),
-      prescription_count: toNumber(row.prescription_count ?? row.prescriptions ?? row.rx_count),
-      remarks: row.remarks ? String(row.remarks) : row.notes ? String(row.notes) : null,
+      doctor_id: toNumber(pickField(row, ['doctor_id', 'id']), idx + 1),
+      doctor_name:
+        cleanString(pickField(row, ['doctor_name', 'full_name', 'name'])) || 'Doctor',
+      chamber_name: cleanNullableString(pickField(row, ['chamber_name'])),
+      chamber_address: cleanNullableString(
+        pickField(row, ['chamber_address', 'address']),
+      ),
+      visit_date: cleanString(
+        pickField(row, ['visit_date', 'visited_at', 'created_at']),
+      ),
+      shift: shiftValue,
+      visit_shift: shiftValue,
+      distance_meters: toNullableNumber(
+        pickField(row, ['distance_meters', 'gps_distance']),
+      ),
+      prescription_count: toNumber(
+        pickField(row, ['prescription_count', 'rx_count', 'prescriptions']),
+      ),
+      remarks: cleanNullableString(pickField(row, ['remarks', 'notes'])),
     };
   });
 
   return {
-    mpo_id: toNumber(source.mpo_id, mpoId),
-    mpo_name: source.mpo_name
-      ? String(source.mpo_name)
-      : source.full_name
-        ? String(source.full_name)
-        : undefined,
-    territory_name: source.territory_name ? String(source.territory_name) : undefined,
+    mpo_id: toNumber(pickField(source, ['mpo_id']), mpoId),
+    mpo_name:
+      cleanNullableString(pickField(source, ['mpo_name', 'full_name'])) ?? undefined,
+    territory_name:
+      cleanNullableString(pickField(source, ['territory_name'])) ?? undefined,
     visited_chambers,
     not_visited_chambers,
   };
@@ -700,16 +744,16 @@ export const dashboardApi = {
     return normalizeDashboard(response);
   },
 
-  async getMpoChambers(mpoId: number): Promise<MpoChamberBreakdown> {
+  async getMpoCallPlan(mpoId: number): Promise<MpoChamberBreakdown> {
     const response = await apiRequest<unknown>(
-      `/api/v1/manager/mpo/${encodeURIComponent(String(mpoId))}/chambers`,
+      `/api/v1/manager/mpo/${encodeURIComponent(String(mpoId))}/call-plan`,
       {
         method: 'GET',
         requiresAuth: true,
         cache: 'no-store',
       },
     );
-    return normalizeMpoChambers(response, mpoId);
+    return normalizeMpoCallPlan(response, mpoId);
   },
 };
 
@@ -732,7 +776,7 @@ export const doctorsApi = {
   },
 };
 
-export const tourPlansApi = {
+export const callPlansApi = {
   async getApprovedDoctors(): Promise<MasterDoctor[]> {
     const response = await apiRequest<unknown>('/api/v1/sync/master-data', {
       method: 'GET',
@@ -742,8 +786,8 @@ export const tourPlansApi = {
     return normalizeMasterDoctors(response);
   },
 
-  async assignTourPlan(payload: AssignTourPlanPayload): Promise<void> {
-    await apiRequest<unknown>('/api/v1/manager/tour-plans', {
+  async assignCallPlan(payload: AssignCallPlanPayload): Promise<void> {
+    await apiRequest<unknown>('/api/v1/manager/call-plans', {
       method: 'POST',
       requiresAuth: true,
       body: JSON.stringify(payload),

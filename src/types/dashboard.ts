@@ -1,4 +1,4 @@
-// Shared dashboard, doctor approval, tour plan, and MPO progress types
+// Shared dashboard, doctor enlistment, call plan, and MPO progress types
 
 export interface DashboardSummary {
   total_mpos: number;
@@ -14,6 +14,8 @@ export interface MpoChamberProgress {
   username?: string;
   territory_name: string;
   area_name?: string | null;
+  completed_calls: number;
+  assigned_calls: number;
   visited_chambers: number;
   assigned_chambers: number;
   pending_chambers: number;
@@ -35,7 +37,7 @@ export interface PendingDoctorRequest {
   status: 'PENDING' | 'APPROVED' | 'REJECTED' | string;
 }
 
-export interface ActiveTourPlan {
+export interface ActiveCallPlan {
   plan_id: number;
   doctor_id: number;
   mpo_id: number;
@@ -44,11 +46,14 @@ export interface ActiveTourPlan {
   status: string;
 }
 
+export type ActiveTourPlan = ActiveCallPlan;
+
 export interface ManagerDashboardData {
   summary: DashboardSummary;
   mpo_progress: MpoChamberProgress[];
   team_activity: MpoChamberProgress[];
-  active_tour_plans: ActiveTourPlan[];
+  active_call_plans: ActiveCallPlan[];
+  active_tour_plans: ActiveCallPlan[];
   pending_doctor_requests: PendingDoctorRequest[];
 }
 
@@ -86,7 +91,7 @@ export interface MasterDoctor {
   territory_name?: string | null;
 }
 
-export interface AssignTourPlanPayload {
+export interface AssignCallPlanPayload {
   mpo_id: number;
   planned_date: string;
   doctor_ids: number[];
@@ -110,6 +115,7 @@ export interface VisitedChamber {
   chamber_address?: string | null;
   visit_date: string;
   shift: 'MORNING' | 'EVENING' | string;
+  visit_shift: 'MORNING' | 'EVENING' | string;
   distance_meters?: number | null;
   prescription_count: number;
   remarks?: string | null;

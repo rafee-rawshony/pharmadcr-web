@@ -439,7 +439,7 @@ export default function InventoryPage() {
   return (
     <DashboardShell
       title="Products & Stock"
-      subtitle="Manage sample medicines, promotional items, and MPO stock allocations"
+      subtitle="Manage Physician Samples, Promotional Gifts, and MPO stock allocations"
       onRefresh={handleRefresh}
       isRefreshing={refreshing || loading || stocksLoading}
       adminOnly
@@ -457,7 +457,7 @@ export default function InventoryPage() {
             }`}
           >
             <Pill className="h-4 w-4" />
-            <span>Sample Medicines</span>
+            <span>Physician Sample</span>
             <span
               className={`rounded px-1.5 py-0.5 text-[11px] tabular-nums ${
                 activeTab === 'PRODUCTS'
@@ -479,7 +479,7 @@ export default function InventoryPage() {
             }`}
           >
             <Gift className="h-4 w-4" />
-            <span>Promotional Gift Items</span>
+            <span>Promotional Gift</span>
             <span
               className={`rounded px-1.5 py-0.5 text-[11px] tabular-nums ${
                 activeTab === 'GIFTS'
@@ -538,7 +538,7 @@ export default function InventoryPage() {
                   type="text"
                   value={productSearch}
                   onChange={(e) => setProductSearch(e.target.value)}
-                  placeholder="Search medicine by SAP code, brand, generic, or class..."
+                  placeholder="Search Physician Sample by SAP code, brand, generic, or class..."
                   className="h-10 w-full rounded-lg border border-slate-300 bg-white pl-10 pr-8 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 />
                 {productSearch && (
@@ -559,7 +559,7 @@ export default function InventoryPage() {
                 className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white hover:bg-blue-700"
               >
                 <Plus className="h-4 w-4" />
-                <span>Add Medicine</span>
+                <span>Add Physician Sample</span>
               </button>
             </div>
 
@@ -703,7 +703,7 @@ export default function InventoryPage() {
                 className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white hover:bg-blue-700"
               >
                 <Plus className="h-4 w-4" />
-                <span>Add Promotional Item</span>
+                <span>Add Promotional Gift</span>
               </button>
             </div>
 
@@ -966,7 +966,7 @@ export default function InventoryPage() {
                     <div className="flex items-center gap-2">
                       <Pill className="h-4 w-4 text-blue-600" />
                       <h3 className="text-sm font-semibold text-slate-900">
-                        Sample Medicine Stocks
+                        Physician Sample Stocks
                       </h3>
                     </div>
                     <span className="text-xs text-slate-500 tabular-nums">
@@ -1406,7 +1406,7 @@ export default function InventoryPage() {
                     }`}
                   >
                     <Pill className="h-3.5 w-3.5 text-blue-600" />
-                    <span>Sample Medicine</span>
+                    <span>Physician Sample</span>
                   </button>
 
                   <button
@@ -1430,8 +1430,8 @@ export default function InventoryPage() {
               <div>
                 <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600">
                   {allocateType === 'SAMPLE'
-                    ? 'Select Medicine *'
-                    : 'Select Promotional Item *'}
+                    ? 'Select Physician Sample *'
+                    : 'Select Promotional Gift *'}
                 </label>
                 <select
                   value={allocateItemId}

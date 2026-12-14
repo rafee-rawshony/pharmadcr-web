@@ -116,12 +116,12 @@ export default function DoctorApprovalsPage() {
       setDoctors((prev) =>
         prev.filter((item) => item.doctor_id !== doctor.doctor_id),
       );
-      showToast('success', `${doctor.doctor_name} has been approved.`);
+      showToast('success', `${doctor.doctor_name} enlistment has been approved.`);
     } catch (err) {
       const msg =
         err instanceof ApiError || err instanceof Error
           ? err.message
-          : 'Unable to approve doctor.';
+          : 'Unable to approve doctor enlistment.';
       showToast('error', msg);
     } finally {
       setProcessingId(null);
@@ -140,7 +140,7 @@ export default function DoctorApprovalsPage() {
 
     const trimmedReason = rejectionReason.trim();
     if (!trimmedReason) {
-      setRejectError('Please provide a reason for rejecting this doctor.');
+      setRejectError('Please provide a reason for rejecting this doctor enlistment.');
       return;
     }
 
@@ -155,14 +155,14 @@ export default function DoctorApprovalsPage() {
       setDoctors((prev) =>
         prev.filter((item) => item.doctor_id !== rejectTarget.doctor_id),
       );
-      showToast('success', `${rejectTarget.doctor_name} was rejected.`);
+      showToast('success', `${rejectTarget.doctor_name} enlistment was rejected.`);
       setRejectTarget(null);
       setRejectionReason('');
     } catch (err) {
       const msg =
         err instanceof ApiError || err instanceof Error
           ? err.message
-          : 'Unable to reject doctor.';
+          : 'Unable to reject doctor enlistment.';
       setRejectError(msg);
       showToast('error', msg);
     } finally {
@@ -185,7 +185,7 @@ export default function DoctorApprovalsPage() {
 
   return (
     <DashboardShell
-      title="Doctor Approvals"
+      title="Doctor Enlistment Approvals"
       subtitle="Verify BMDC credentials, chamber GPS, and nameplate photos"
       onRefresh={() => void fetchPendingDoctors(true)}
       isRefreshing={refreshing || loading}
@@ -241,7 +241,7 @@ export default function DoctorApprovalsPage() {
                 <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
                 <div>
                   <h2 className="text-sm font-semibold text-slate-900">
-                    Could not load pending doctor requests
+                    Could not load pending doctor enlistments
                   </h2>
                   <p className="mt-1 text-sm text-slate-600">{error}</p>
                 </div>
@@ -262,13 +262,13 @@ export default function DoctorApprovalsPage() {
             </div>
             <h2 className="mt-4 text-base font-semibold text-slate-900">
               {searchQuery
-                ? 'No matching pending doctors'
-                : 'No pending doctor approvals'}
+                ? 'No matching doctor enlistments'
+                : 'No pending doctor enlistments'}
             </h2>
             <p className="mt-1 max-w-md text-sm text-slate-500">
               {searchQuery
                 ? 'Try searching with another doctor name, BMDC registration number, or MPO name.'
-                : 'All submitted doctor requests have been reviewed.'}
+                : 'All submitted doctor enlistment requests have been reviewed.'}
             </p>
           </div>
         ) : (
@@ -520,7 +520,7 @@ export default function DoctorApprovalsPage() {
             <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-4">
               <div>
                 <h3 className="text-base font-semibold text-slate-900">
-                  Reject Doctor Request
+                  Reject Doctor Enlistment
                 </h3>
                 <p className="mt-1 text-xs text-slate-500">
                   {rejectTarget.doctor_name} (BMDC: {rejectTarget.bmdc_reg_no})
