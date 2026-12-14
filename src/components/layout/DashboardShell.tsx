@@ -304,6 +304,22 @@ export function DashboardShell({
           </div>
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+            {/* Refresh button positioned to the left of Profile */}
+            <button
+              type="button"
+              onClick={handleRefreshClick}
+              disabled={isRefreshing}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-60 sm:px-3"
+              title="Refresh data"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 text-slate-500 ${
+                  isRefreshing ? 'animate-spin text-blue-600' : ''
+                }`}
+              />
+              <span className="hidden sm:inline">Refresh</span>
+            </button>
+
             {/* Single Profile button with dropdown menu */}
             <div className="relative" ref={profileMenuRef}>
               <button
@@ -379,22 +395,6 @@ export function DashboardShell({
                 </div>
               )}
             </div>
-
-            {/* Refresh button positioned to the right of Profile */}
-            <button
-              type="button"
-              onClick={handleRefreshClick}
-              disabled={isRefreshing}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-60 sm:px-3"
-              title="Refresh data"
-            >
-              <RefreshCw
-                className={`h-3.5 w-3.5 text-slate-500 ${
-                  isRefreshing ? 'animate-spin text-blue-600' : ''
-                }`}
-              />
-              <span className="hidden sm:inline">Refresh</span>
-            </button>
           </div>
         </header>
 
