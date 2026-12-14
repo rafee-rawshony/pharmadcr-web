@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   AlertTriangle,
   ChevronLeft,
@@ -74,9 +75,11 @@ function PlatformBadge({ platform }: { platform: string }) {
   );
 }
 
-// Unified audit trail across mobile field operations and web portal
+// Admin-only unified audit trail across mobile app and web portal
 export default function ActivityLogsPage() {
-  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+  const router = useRouter();
+  const isAdmin = user?.role === 'ADMIN';
 
   const [logs, setLogs] = useState<ActivityLogEntry[]>([]);
   const [page, setPage] = useState(1);
@@ -102,6 +105,7 @@ export default function ActivityLogsPage() {
 
   const fetchLogs = useCallback(
     async (isManualRefresh = false) => {
+      if (!isAdmin) return;
       if (isManualRefresh) {
         setRefreshing(true);
       } else {
@@ -131,13 +135,18 @@ export default function ActivityLogsPage() {
         setRefreshing(false);
       }
     },
-    [platform, actionType, debouncedSearch, page],
+    [isAdmin, platform, actionType, debouncedSearch, page],
   );
 
+  // Redirect non-ADMIN users away from activity logs
   useEffect(() => {
     if (authLoading || !isAuthenticated) return;
+    if (!isAdmin) {
+      router.replace('/dashboard');
+      return;
+    }
     void fetchLogs(false);
-  }, [authLoading, isAuthenticated, fetchLogs]);
+  }, [authLoading, isAuthenticated, isAdmin, fetchLogs, router]);
 
   const handlePlatformChange = (nextPlatform: LogPlatformFilter) => {
     setPlatform(nextPlatform);
@@ -155,6 +164,7 @@ export default function ActivityLogsPage() {
       subtitle="Unified audit trail across mobile field operations and web portal actions"
       onRefresh={() => void fetchLogs(true)}
       isRefreshing={refreshing || loading}
+      adminOnly
     >
       <div className="space-y-5">
         {/* Top Filter Bar */}

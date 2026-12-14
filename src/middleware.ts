@@ -3,10 +3,12 @@ import { NextRequest, NextResponse } from 'next/server';
 const TOKEN_COOKIE = 'pharmadcr_token';
 const ROLE_COOKIE = 'pharmadcr_role';
 
+// Routes strictly accessible only to ADMIN accounts
 const ADMIN_ONLY_PREFIXES = [
   '/dashboard/territories',
   '/dashboard/users',
   '/dashboard/inventory',
+  '/dashboard/logs',
 ];
 
 function isValidWebRole(role: string | undefined): boolean {
