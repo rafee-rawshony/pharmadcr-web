@@ -15,7 +15,9 @@ import {
   UserCheck,
   Users,
 } from 'lucide-react';
+import { CallPlanBreakdownDrawer } from '@/components/dashboard/CallPlanBreakdownDrawer';
 import { DashboardShell } from '@/components/layout/DashboardShell';
+import { useCallPlanDrawer } from '@/hooks/useCallPlanDrawer';
 import { ApiError, dashboardApi } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { ManagerDashboardData, MpoChamberProgress } from '@/types/dashboard';
@@ -98,6 +100,7 @@ export default function DashboardOverviewPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const drawer = useCallPlanDrawer();
 
   const fetchDashboard = useCallback(async (isManualRefresh = false) => {
     if (isManualRefresh) {
@@ -175,10 +178,29 @@ export default function DashboardOverviewPage() {
     <DashboardShell
       title="Operations Overview"
       subtitle="Real-time field force performance, Call Plan coverage, and Doctor Enlistments"
-      onRefresh={() => void fetchDashboard(true)}
+      onRefresh={() => {
+        void fetchDashboard(true);
+        if (drawer.selectedMpo) {
+          drawer.reloadCurrent();
+        }
+      }}
       isRefreshing={refreshing || loading}
     >
-      {loading && !data ? (
+      {drawer.selectedMpo ? (
+        <CallPlanBreakdownDrawer
+          selectedMpo={drawer.selectedMpo}
+          breakdown={drawer.breakdown}
+          loading={drawer.loading}
+          error={drawer.error}
+          activeTab={drawer.activeTab}
+          onTabChange={drawer.setActiveTab}
+          period={drawer.period}
+          onPeriodChange={drawer.changePeriod}
+          onRetry={drawer.reloadCurrent}
+          onClose={drawer.close}
+          backLabel="Back to Overview"
+        />
+      ) : loading && !data ? (
         <DashboardSkeleton />
       ) : error && !data ? (
         <div className="rounded-xl border border-red-200 bg-white p-6 shadow-sm">
@@ -297,7 +319,8 @@ export default function DashboardOverviewPage() {
                         {mpoProgress.map((mpo) => (
                           <tr
                             key={String(mpo.mpo_id)}
-                            className="transition-colors hover:bg-slate-50/80"
+                            onClick={() => drawer.openCallPlan(mpo)}
+                            className="cursor-pointer transition-colors hover:bg-slate-50/80"
                           >
                             <td className="px-5 py-3.5">
                               <p className="font-medium text-slate-900">{mpo.full_name}</p>
@@ -323,16 +346,18 @@ export default function DashboardOverviewPage() {
                             <td className="px-4 py-3.5 text-right font-semibold text-emerald-700 tabular-nums">
                               {mpo.prescription_count.toLocaleString()}
                             </td>
-                            <td className="px-5 py-3.5 text-right">
-                              <Link
-                                href={`/dashboard/mpo-progress?mpoId=${encodeURIComponent(
-                                  String(mpo.mpo_id),
-                                )}&name=${encodeURIComponent(mpo.full_name)}`}
+                            <td
+                              className="px-5 py-3.5 text-right"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => drawer.openCallPlan(mpo)}
                                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
                               >
                                 <Building2 className="h-3.5 w-3.5 text-blue-600" />
                                 <span>Inspect Call Plan</span>
-                              </Link>
+                              </button>
                             </td>
                           </tr>
                         ))}
@@ -343,7 +368,11 @@ export default function DashboardOverviewPage() {
                   {/* Mobile Cards */}
                   <div className="divide-y divide-slate-200 md:hidden">
                     {mpoProgress.map((mpo) => (
-                      <div key={String(mpo.mpo_id)} className="space-y-3 p-4">
+                      <div
+                        key={String(mpo.mpo_id)}
+                        onClick={() => drawer.openCallPlan(mpo)}
+                        className="cursor-pointer space-y-3 p-4 transition-colors hover:bg-slate-50"
+                      >
                         <div className="flex items-start justify-between gap-3">
                           <div>
                             <p className="text-sm font-semibold text-slate-900">
@@ -354,14 +383,17 @@ export default function DashboardOverviewPage() {
                               <span>{mpo.territory_name}</span>
                             </p>
                           </div>
-                          <Link
-                            href={`/dashboard/mpo-progress?mpoId=${encodeURIComponent(
-                              String(mpo.mpo_id),
-                            )}&name=${encodeURIComponent(mpo.full_name)}`}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              drawer.openCallPlan(mpo);
+                            }}
                             className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                           >
+                            <Building2 className="h-3.5 w-3.5 text-blue-600" />
                             <span>Inspect Call Plan</span>
-                          </Link>
+                          </button>
                         </div>
 
                         <ProgressBar

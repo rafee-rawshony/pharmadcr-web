@@ -5,23 +5,18 @@ import { useSearchParams } from 'next/navigation';
 import {
   AlertTriangle,
   Building2,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  FileText,
   Filter,
   MapPin,
-  MessageSquare,
-  Navigation,
   Search,
-  Stethoscope,
   Users,
   X,
 } from 'lucide-react';
+import { CallPlanBreakdownDrawer } from '@/components/dashboard/CallPlanBreakdownDrawer';
 import { DashboardShell } from '@/components/layout/DashboardShell';
+import { useCallPlanDrawer } from '@/hooks/useCallPlanDrawer';
 import { ApiError, dashboardApi } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
-import { MpoChamberBreakdown, MpoChamberProgress } from '@/types/dashboard';
+import { MpoChamberProgress } from '@/types/dashboard';
 
 function getProgressPercent(completed: number, assigned: number): number {
   if (assigned <= 0) return 0;
@@ -64,19 +59,6 @@ function CallPlanProgressBar({
   );
 }
 
-function formatVisitDate(rawDate: string): string {
-  if (!rawDate) return 'Date N/A';
-  const parsed = new Date(rawDate);
-  if (Number.isNaN(parsed.getTime())) return rawDate;
-  return parsed.toLocaleString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
 // MPO Call Plan progress list with Pending/Visited chamber breakdown drawer
 function MpoProgressContent() {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
@@ -93,11 +75,19 @@ function MpoProgressContent() {
   const [territoryFilter, setTerritoryFilter] = useState('ALL');
 
   // Call Plan breakdown drawer state
-  const [selectedMpo, setSelectedMpo] = useState<MpoChamberProgress | null>(null);
-  const [breakdown, setBreakdown] = useState<MpoChamberBreakdown | null>(null);
-  const [breakdownLoading, setBreakdownLoading] = useState(false);
-  const [breakdownError, setBreakdownError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'PENDING' | 'VISITED'>('PENDING');
+  const {
+    selectedMpo,
+    breakdown,
+    loading: breakdownLoading,
+    error: breakdownError,
+    activeTab,
+    setActiveTab,
+    period,
+    openCallPlan,
+    changePeriod,
+    reloadCurrent,
+    close,
+  } = useCallPlanDrawer();
   const [autoOpenedFromQuery, setAutoOpenedFromQuery] = useState(false);
 
   const fetchMpoSummary = useCallback(async (isManualRefresh = false) => {
@@ -120,27 +110,6 @@ function MpoProgressContent() {
     } finally {
       setLoading(false);
       setRefreshing(false);
-    }
-  }, []);
-
-  const loadMpoCallPlan = useCallback(async (mpo: MpoChamberProgress) => {
-    setSelectedMpo(mpo);
-    setActiveTab('PENDING');
-    setBreakdown(null);
-    setBreakdownError(null);
-    setBreakdownLoading(true);
-
-    try {
-      const result = await dashboardApi.getMpoCallPlan(mpo.mpo_id);
-      setBreakdown(result);
-    } catch (err) {
-      const msg =
-        err instanceof ApiError || err instanceof Error
-          ? err.message
-          : 'Failed to load Call Plan details.';
-      setBreakdownError(msg);
-    } finally {
-      setBreakdownLoading(false);
     }
   }, []);
 
@@ -171,27 +140,15 @@ function MpoProgressContent() {
     };
 
     setAutoOpenedFromQuery(true);
-    void loadMpoCallPlan(matched);
+    openCallPlan(matched);
   }, [
     autoOpenedFromQuery,
     initialMpoIdParam,
     initialMpoNameParam,
     loading,
     mpos,
-    loadMpoCallPlan,
+    openCallPlan,
   ]);
-
-  // Close drawer on Escape key
-  useEffect(() => {
-    if (!selectedMpo) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setSelectedMpo(null);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedMpo]);
 
   const territories = useMemo(() => {
     const unique = new Set<string>();
@@ -217,7 +174,7 @@ function MpoProgressContent() {
   const handleManualRefresh = () => {
     void fetchMpoSummary(true);
     if (selectedMpo) {
-      void loadMpoCallPlan(selectedMpo);
+      reloadCurrent();
     }
   };
 
@@ -228,7 +185,22 @@ function MpoProgressContent() {
       onRefresh={handleManualRefresh}
       isRefreshing={refreshing || loading}
     >
-      <div className="space-y-5">
+      {selectedMpo ? (
+        <CallPlanBreakdownDrawer
+          selectedMpo={selectedMpo}
+          breakdown={breakdown}
+          loading={breakdownLoading}
+          error={breakdownError}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          period={period}
+          onPeriodChange={changePeriod}
+          onRetry={reloadCurrent}
+          onClose={close}
+          backLabel="Back to Call Plan Progress"
+        />
+      ) : (
+        <div className="space-y-5">
         {/* Search and Territory Filter Bar */}
         <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
@@ -327,18 +299,12 @@ function MpoProgressContent() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
-                  {filteredMpos.map((mpo) => {
-                    const isSelected = selectedMpo?.mpo_id === mpo.mpo_id;
-                    return (
-                      <tr
-                        key={mpo.mpo_id}
-                        onClick={() => void loadMpoCallPlan(mpo)}
-                        className={`cursor-pointer transition-colors ${
-                          isSelected
-                            ? 'bg-blue-50/70'
-                            : 'hover:bg-slate-50/80'
-                        }`}
-                      >
+                  {filteredMpos.map((mpo) => (
+                    <tr
+                      key={mpo.mpo_id}
+                      onClick={() => openCallPlan(mpo)}
+                      className="cursor-pointer transition-colors hover:bg-slate-50/80"
+                    >
                         <td className="px-5 py-3.5">
                           <p className="font-medium text-slate-900">{mpo.full_name}</p>
                           {mpo.username && (
@@ -380,16 +346,15 @@ function MpoProgressContent() {
                         >
                           <button
                             type="button"
-                            onClick={() => void loadMpoCallPlan(mpo)}
+                            onClick={() => openCallPlan(mpo)}
                             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
                           >
                             <Building2 className="h-3.5 w-3.5 text-blue-600" />
                             <span>Inspect Call Plan</span>
                           </button>
                         </td>
-                      </tr>
-                    );
-                  })}
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -399,7 +364,7 @@ function MpoProgressContent() {
               {filteredMpos.map((mpo) => (
                 <div
                   key={mpo.mpo_id}
-                  onClick={() => void loadMpoCallPlan(mpo)}
+                  onClick={() => openCallPlan(mpo)}
                   className="cursor-pointer space-y-3 p-4 transition-colors hover:bg-slate-50"
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -416,7 +381,7 @@ function MpoProgressContent() {
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        void loadMpoCallPlan(mpo);
+                        openCallPlan(mpo);
                       }}
                       className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
                     >
@@ -455,241 +420,6 @@ function MpoProgressContent() {
             </div>
           </section>
         )}
-      </div>
-
-      {/* Call Plan Breakdown Slide-over Drawer */}
-      {selectedMpo && (
-        <div
-          className="fixed inset-0 z-50 flex justify-end bg-slate-900/50"
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setSelectedMpo(null)}
-        >
-          <aside
-            className="flex h-full w-full max-w-2xl flex-col border-l border-slate-200 bg-white shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Drawer Header */}
-            <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
-              <div className="min-w-0">
-                <h2 className="truncate text-base font-semibold text-slate-900">
-                  {breakdown?.mpo_name || selectedMpo.full_name}
-                </h2>
-                <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
-                  <MapPin className="h-3.5 w-3.5 text-slate-400" />
-                  <span>{breakdown?.territory_name || selectedMpo.territory_name}</span>
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedMpo(null)}
-                className="rounded-lg border border-slate-300 bg-white p-1.5 text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-                aria-label="Close Call Plan breakdown"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            {/* Tabs: Pending Chambers & Visited Chambers */}
-            <div className="grid grid-cols-2 border-b border-slate-200 bg-slate-50 px-5 pt-3">
-              <button
-                type="button"
-                onClick={() => setActiveTab('PENDING')}
-                className={`flex items-center justify-center gap-2 border-b-2 pb-3 text-xs font-semibold transition-colors ${
-                  activeTab === 'PENDING'
-                    ? 'border-amber-600 text-slate-900'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <Clock className="h-3.5 w-3.5 text-amber-600" />
-                <span>Pending Chambers</span>
-                <span className="rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-700 tabular-nums">
-                  {breakdown?.not_visited_chambers.length ??
-                    selectedMpo.pending_chambers}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('VISITED')}
-                className={`flex items-center justify-center gap-2 border-b-2 pb-3 text-xs font-semibold transition-colors ${
-                  activeTab === 'VISITED'
-                    ? 'border-emerald-600 text-slate-900'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                <span>Visited Chambers</span>
-                <span className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[11px] text-emerald-700 tabular-nums">
-                  {breakdown?.visited_chambers.length ??
-                    selectedMpo.completed_calls}
-                </span>
-              </button>
-            </div>
-
-            {/* Drawer Body */}
-            <div className="flex-1 overflow-y-auto bg-[#F8FAFC] p-5">
-              {breakdownLoading ? (
-                <div className="space-y-3 animate-pulse">
-                  {Array.from({ length: 4 }).map((_, idx) => (
-                    <div
-                      key={idx}
-                      className="h-24 rounded-xl border border-slate-200 bg-white"
-                    />
-                  ))}
-                </div>
-              ) : breakdownError ? (
-                <div className="rounded-xl border border-red-200 bg-white p-5 text-center shadow-sm">
-                  <AlertTriangle className="mx-auto h-6 w-6 text-red-600" />
-                  <p className="mt-2 text-sm font-medium text-slate-900">
-                    Could not load Call Plan details
-                  </p>
-                  <p className="mt-1 text-xs text-slate-600">{breakdownError}</p>
-                  <button
-                    type="button"
-                    onClick={() => void loadMpoCallPlan(selectedMpo)}
-                    className="mt-4 inline-flex h-8 items-center rounded-lg bg-blue-600 px-3.5 text-xs font-medium text-white hover:bg-blue-700"
-                  >
-                    Retry
-                  </button>
-                </div>
-              ) : activeTab === 'PENDING' ? (
-                (breakdown?.not_visited_chambers.length ?? 0) === 0 ? (
-                  <div className="flex flex-col items-center justify-center py-12 text-center">
-                    <CheckCircle2 className="h-8 w-8 text-emerald-600" />
-                    <p className="mt-3 text-sm font-medium text-slate-900">
-                      All Call Plan chambers completed
-                    </p>
-                    <p className="mt-1 text-xs text-slate-500">
-                      This MPO has no pending chambers left in the active Call Plan.
-                    </p>
-                  </div>
-                ) : (
-                  <ul className="space-y-3">
-                    {breakdown?.not_visited_chambers.map((item, idx) => (
-                      <li
-                        key={`${item.doctor_id}-${idx}`}
-                        className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <p className="text-sm font-semibold text-slate-900">
-                              {item.doctor_name}
-                            </p>
-                            {(item.degree || item.specialty) && (
-                              <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-600">
-                                <Stethoscope className="h-3 w-3 text-slate-400" />
-                                <span>
-                                  {[item.degree, item.specialty]
-                                    .filter(Boolean)
-                                    .join(' · ')}
-                                </span>
-                              </p>
-                            )}
-                          </div>
-                          <span className="shrink-0 rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase text-amber-700">
-                            {item.status || 'PENDING'}
-                          </span>
-                        </div>
-
-                        <p className="mt-2.5 flex items-start gap-1.5 text-xs text-slate-600">
-                          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
-                          <span>
-                            {item.chamber_name ? `${item.chamber_name} — ` : ''}
-                            {item.chamber_address}
-                          </span>
-                        </p>
-
-                        {item.planned_date && (
-                          <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-500">
-                            <Calendar className="h-3 w-3 text-slate-400" />
-                            <span>Planned: {item.planned_date}</span>
-                          </p>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )
-              ) : (breakdown?.visited_chambers.length ?? 0) === 0 ? (
-                <div className="flex flex-col items-center justify-center py-12 text-center">
-                  <Building2 className="h-8 w-8 text-slate-400" />
-                  <p className="mt-3 text-sm font-medium text-slate-800">
-                    No visited chambers yet
-                  </p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Completed Doctor Calls will appear here once synced.
-                  </p>
-                </div>
-              ) : (
-                <ul className="space-y-3">
-                  {breakdown?.visited_chambers.map((visit, idx) => {
-                    const shiftLabel = visit.visit_shift || visit.shift || 'MORNING';
-                    const isMorning = shiftLabel === 'MORNING';
-                    return (
-                      <li
-                        key={`${visit.doctor_id}-${idx}`}
-                        className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
-                      >
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div>
-                            <p className="text-sm font-semibold text-slate-900">
-                              {visit.doctor_name}
-                            </p>
-                            {(visit.chamber_name || visit.chamber_address) && (
-                              <p className="mt-0.5 text-xs text-slate-500">
-                                {[visit.chamber_name, visit.chamber_address]
-                                  .filter(Boolean)
-                                  .join(' — ')}
-                              </p>
-                            )}
-                          </div>
-
-                          <span
-                            className={`rounded border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
-                              isMorning
-                                ? 'border-blue-200 bg-blue-50 text-blue-700'
-                                : 'border-amber-200 bg-amber-50 text-amber-700'
-                            }`}
-                          >
-                            {shiftLabel}
-                          </span>
-                        </div>
-
-                        <div className="mt-3 grid grid-cols-1 gap-2 border-t border-slate-200 pt-3 text-xs sm:grid-cols-3">
-                          <div className="flex items-center gap-1.5 text-slate-600">
-                            <Calendar className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                            <span>{formatVisitDate(visit.visit_date)}</span>
-                          </div>
-
-                          <div className="flex items-center gap-1.5 text-slate-600 tabular-nums">
-                            <Navigation className="h-3.5 w-3.5 shrink-0 text-blue-600" />
-                            <span>
-                              {visit.distance_meters !== null &&
-                              visit.distance_meters !== undefined
-                                ? `${Math.round(visit.distance_meters)} m GPS`
-                                : 'GPS N/A'}
-                            </span>
-                          </div>
-
-                          <div className="flex items-center gap-1.5 font-semibold text-emerald-700 tabular-nums">
-                            <FileText className="h-3.5 w-3.5 shrink-0" />
-                            <span>{visit.prescription_count} Rx</span>
-                          </div>
-                        </div>
-
-                        {visit.remarks && (
-                          <div className="mt-2.5 flex items-start gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
-                            <MessageSquare className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
-                            <span>{visit.remarks}</span>
-                          </div>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-          </aside>
         </div>
       )}
     </DashboardShell>

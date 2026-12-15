@@ -13,6 +13,7 @@ import {
 import {
   ActiveCallPlan,
   AssignCallPlanPayload,
+  CallPlanPeriod,
   DashboardSummary,
   ManagerDashboardData,
   MasterDoctor,
@@ -21,8 +22,10 @@ import {
   NotVisitedChamber,
   PendingDoctor,
   PendingDoctorRequest,
+  PrescriptionMedicine,
   VerifyDoctorPayload,
   VisitedChamber,
+  VisitedPrescription,
 } from '@/types/dashboard';
 import {
   ActivityLogEntry,
@@ -639,6 +642,7 @@ function normalizeMasterDoctors(payload: unknown): MasterDoctor[] {
 function normalizeMpoCallPlan(
   payload: unknown,
   mpoId: number,
+  fallbackPeriod: CallPlanPeriod = 'all',
 ): MpoChamberBreakdown {
   const source = unwrapDataObject(payload);
   const rawNotVisited = unwrapArray(source, [
@@ -646,12 +650,27 @@ function normalizeMpoCallPlan(
     'pending_chambers',
   ]);
   const rawVisited = unwrapArray(source, ['visited_chambers']);
+  const mpoObj =
+    source.mpo && typeof source.mpo === 'object'
+      ? (source.mpo as Record<string, unknown>)
+      : source;
+  const summaryObj =
+    source.summary && typeof source.summary === 'object'
+      ? (source.summary as Record<string, unknown>)
+      : null;
+
+  const rawPeriod = cleanString(pickField(source, ['period']))?.toLowerCase();
+  const period: CallPlanPeriod =
+    rawPeriod === 'today' || rawPeriod === 'week' || rawPeriod === 'month' || rawPeriod === 'all'
+      ? rawPeriod
+      : fallbackPeriod;
 
   const not_visited_chambers: NotVisitedChamber[] = rawNotVisited.map((item, idx) => {
     const row = (item && typeof item === 'object'
       ? item
       : {}) as Record<string, unknown>;
     return {
+      plan_id: toNullableNumber(pickField(row, ['plan_id'])),
       doctor_id: toNumber(pickField(row, ['doctor_id', 'id']), idx + 1),
       doctor_name:
         cleanString(pickField(row, ['doctor_name', 'full_name', 'name'])) || 'Doctor',
@@ -673,7 +692,46 @@ function normalizeMpoCallPlan(
     const shiftValue = (
       cleanString(pickField(row, ['visit_shift', 'shift'])) || 'MORNING'
     ).toUpperCase();
+    const rawPrescriptions = Array.isArray(row.prescriptions)
+      ? row.prescriptions
+      : [];
+    const prescriptions: VisitedPrescription[] = rawPrescriptions.map(
+      (rxItem, rxIdx) => {
+        const rx = (rxItem && typeof rxItem === 'object'
+          ? rxItem
+          : {}) as Record<string, unknown>;
+        const rawMeds = Array.isArray(rx.medicines) ? rx.medicines : [];
+        const medicines: PrescriptionMedicine[] = rawMeds.map(
+          (medItem, medIdx) => {
+            const med = (medItem && typeof medItem === 'object'
+              ? medItem
+              : {}) as Record<string, unknown>;
+            return {
+              product_id: toNumber(pickField(med, ['product_id']), medIdx + 1),
+              brand_name: cleanNullableString(pickField(med, ['brand_name'])),
+              generic_name: cleanNullableString(pickField(med, ['generic_name'])),
+              strength_dosage: cleanNullableString(
+                pickField(med, ['strength_dosage']),
+              ),
+              quantity: toNullableNumber(pickField(med, ['quantity'])),
+            };
+          },
+        );
+        return {
+          prescription_id:
+            cleanString(pickField(rx, ['prescription_id'])) ||
+            `rx-${idx + 1}-${rxIdx + 1}`,
+          image_url: cleanNullableString(pickField(rx, ['image_url'])),
+          pharmacy_name: cleanNullableString(pickField(rx, ['pharmacy_name'])),
+          capture_time: cleanNullableString(pickField(rx, ['capture_time'])),
+          medicines,
+        };
+      },
+    );
+
     return {
+      visit_id: cleanNullableString(pickField(row, ['visit_id'])),
+      plan_id: toNullableNumber(pickField(row, ['plan_id'])),
       doctor_id: toNumber(pickField(row, ['doctor_id', 'id']), idx + 1),
       doctor_name:
         cleanString(pickField(row, ['doctor_name', 'full_name', 'name'])) || 'Doctor',
@@ -690,18 +748,41 @@ function normalizeMpoCallPlan(
         pickField(row, ['distance_meters', 'gps_distance']),
       ),
       prescription_count: toNumber(
-        pickField(row, ['prescription_count', 'rx_count', 'prescriptions']),
+        pickField(row, ['prescription_count', 'rx_count']),
+        prescriptions.length,
       ),
+      prescriptions,
       remarks: cleanNullableString(pickField(row, ['remarks', 'notes'])),
     };
   });
 
   return {
-    mpo_id: toNumber(pickField(source, ['mpo_id']), mpoId),
+    mpo_id: toNumber(pickField(mpoObj, ['mpo_id']), mpoId),
     mpo_name:
-      cleanNullableString(pickField(source, ['mpo_name', 'full_name'])) ?? undefined,
+      cleanNullableString(pickField(mpoObj, ['mpo_name', 'full_name'])) ?? undefined,
     territory_name:
       cleanNullableString(pickField(source, ['territory_name'])) ?? undefined,
+    period,
+    summary: summaryObj
+      ? {
+          total_assigned: toNumber(
+            pickField(summaryObj, ['total_assigned']),
+            visited_chambers.length + not_visited_chambers.length,
+          ),
+          visited_count: toNumber(
+            pickField(summaryObj, ['visited_count']),
+            visited_chambers.length,
+          ),
+          not_visited_count: toNumber(
+            pickField(summaryObj, ['not_visited_count']),
+            not_visited_chambers.length,
+          ),
+        }
+      : {
+          total_assigned: visited_chambers.length + not_visited_chambers.length,
+          visited_count: visited_chambers.length,
+          not_visited_count: not_visited_chambers.length,
+        },
     visited_chambers,
     not_visited_chambers,
   };
@@ -744,16 +825,19 @@ export const dashboardApi = {
     return normalizeDashboard(response);
   },
 
-  async getMpoCallPlan(mpoId: number): Promise<MpoChamberBreakdown> {
+  async getMpoCallPlan(
+    mpoId: number,
+    period: CallPlanPeriod = 'all',
+  ): Promise<MpoChamberBreakdown> {
     const response = await apiRequest<unknown>(
-      `/api/v1/manager/mpo/${encodeURIComponent(String(mpoId))}/call-plan`,
+      `/api/v1/manager/mpo/${encodeURIComponent(String(mpoId))}/call-plan?period=${encodeURIComponent(period)}`,
       {
         method: 'GET',
         requiresAuth: true,
         cache: 'no-store',
       },
     );
-    return normalizeMpoCallPlan(response, mpoId);
+    return normalizeMpoCallPlan(response, mpoId, period);
   },
 };
 
