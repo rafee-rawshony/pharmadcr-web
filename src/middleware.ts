@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 const TOKEN_COOKIE = 'pharmadcr_token';
 const ROLE_COOKIE = 'pharmadcr_role';
 
-// Routes strictly accessible only to ADMIN accounts
+// Routes strictly accessible only to ADMIN accounts (logs route kept intact for future re-enable)
 const ADMIN_ONLY_PREFIXES = [
   '/dashboard/territories',
   '/dashboard/users',
@@ -38,12 +38,16 @@ export function middleware(request: NextRequest) {
       return NextResponse.redirect(new URL('/login', request.url));
     }
 
-    // Redirect legacy tour-plans URL to call-plans
+    // Redirect removed Call Plan / Tour Plan routes cleanly to Dashboard
     if (
+      pathname === '/dashboard/call-plans' ||
+      pathname.startsWith('/dashboard/call-plans/') ||
       pathname === '/dashboard/tour-plans' ||
-      pathname.startsWith('/dashboard/tour-plans/')
+      pathname.startsWith('/dashboard/tour-plans/') ||
+      pathname === '/dashboard/mpo-progress' ||
+      pathname.startsWith('/dashboard/mpo-progress/')
     ) {
-      return NextResponse.redirect(new URL('/dashboard/call-plans', request.url));
+      return NextResponse.redirect(new URL('/dashboard', request.url));
     }
 
     const isAdminRoute = ADMIN_ONLY_PREFIXES.some(

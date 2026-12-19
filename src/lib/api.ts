@@ -11,21 +11,16 @@ import {
   UserRole,
 } from '@/types/auth';
 import {
-  ActiveCallPlan,
-  AssignCallPlanPayload,
-  CallPlanPeriod,
   DashboardSummary,
   ManagerDashboardData,
-  MasterDoctor,
-  MpoChamberBreakdown,
-  MpoChamberProgress,
-  NotVisitedChamber,
+  MpoCallEntry,
+  MpoCallsQueryParams,
+  PendingApprovalItem,
   PendingDoctor,
   PendingDoctorRequest,
-  PrescriptionMedicine,
+  PromotionalCallItem,
+  TargetBrandItem,
   VerifyDoctorPayload,
-  VisitedChamber,
-  VisitedPrescription,
 } from '@/types/dashboard';
 import {
   ActivityLogEntry,
@@ -325,7 +320,7 @@ function extractAuthSession(payload: unknown): AuthSession {
   return { token, user };
 }
 
-// Normalize manager dashboard payload for both Overview and Phase 2 pages
+// Normalize manager dashboard payload for simplified Overview metrics
 function normalizeDashboard(payload: unknown): ManagerDashboardData {
   const source = unwrapDataObject(payload);
 
@@ -338,100 +333,8 @@ function normalizeDashboard(payload: unknown): ManagerDashboardData {
 
   const rawTeam = unwrapArray(source, [
     'team_activity',
-    'mpo_progress',
-    'team_mpo_progress',
-    'team_progress',
     'mpos',
   ]);
-
-  const team_activity: MpoChamberProgress[] = rawTeam.map((item, idx) => {
-    const row = (item && typeof item === 'object'
-      ? item
-      : {}) as Record<string, unknown>;
-    const completed = toNumber(
-      pickField(row, [
-        'completed_calls',
-        'visited_chambers',
-        'visited',
-        'visited_count',
-      ]),
-    );
-    const assigned = toNumber(
-      pickField(row, [
-        'assigned_calls',
-        'assigned_chambers',
-        'assigned',
-        'total_chambers',
-        'target_chambers',
-      ]),
-    );
-    const pending = toNumber(
-      pickField(row, ['pending_chambers', 'pending_calls', 'not_visited_chambers']),
-      Math.max(0, assigned - completed),
-    );
-    const visitCount = toNumber(
-      pickField(row, [
-        'visit_count',
-        'doctor_calls',
-        'calls',
-        'total_calls',
-        'visits',
-      ]),
-    );
-    const rxCount = toNumber(
-      pickField(row, [
-        'prescription_count',
-        'rx_count',
-        'prescriptions',
-        'total_prescriptions',
-      ]),
-    );
-
-    return {
-      mpo_id: toNumber(pickField(row, ['mpo_id', 'mpoId', 'id']), idx + 1),
-      full_name:
-        cleanString(pickField(row, ['full_name', 'fullName', 'mpo_name', 'name'])) ||
-        'Unknown MPO',
-      username: cleanNullableString(pickField(row, ['username', 'sap_employee_code'])) ?? undefined,
-      territory_name:
-        cleanString(pickField(row, ['territory_name', 'territoryName', 'territory', 'area_name'])) ||
-        'Unassigned',
-      area_name: cleanNullableString(pickField(row, ['area_name', 'areaName'])),
-      completed_calls: completed,
-      assigned_calls: assigned,
-      visited_chambers: completed,
-      assigned_chambers: assigned,
-      pending_chambers: pending,
-      calls: visitCount,
-      visit_count: visitCount,
-      prescriptions: rxCount,
-      prescription_count: rxCount,
-    };
-  });
-
-  // Read active_call_plans with fallback to active_tour_plans for backwards compatibility
-  const rawCallPlans = unwrapArray(source, [
-    'active_call_plans',
-    'active_tour_plans',
-    'call_plans',
-    'tour_plans',
-  ]);
-
-  const active_call_plans: ActiveCallPlan[] = rawCallPlans.map((item, idx) => {
-    const row = (item && typeof item === 'object'
-      ? item
-      : {}) as Record<string, unknown>;
-    return {
-      plan_id: toNumber(pickField(row, ['plan_id', 'planId', 'id']), idx + 1),
-      doctor_id: toNumber(pickField(row, ['doctor_id', 'doctorId'])),
-      mpo_id: toNumber(pickField(row, ['mpo_id', 'mpoId'])),
-      mpo_name:
-        cleanString(pickField(row, ['mpo_name', 'mpoName', 'full_name', 'fullName'])) ||
-        'Assigned MPO',
-      planned_date: cleanNullableString(pickField(row, ['planned_date', 'plannedDate'])),
-      status: (cleanString(pickField(row, ['status'])) || 'PENDING').toUpperCase(),
-    };
-  });
 
   const rawPending = Array.isArray(source.pending_doctor_requests)
     ? source.pending_doctor_requests
@@ -450,18 +353,21 @@ function normalizeDashboard(payload: unknown): ManagerDashboardData {
         : {}) as Record<string, unknown>;
       return {
         id: (row.id ?? row.doctor_id ?? row.request_id ?? idx + 1) as number | string,
+        request_type: 'DOCTOR',
         doctor_name: String(row.doctor_name ?? row.full_name ?? row.name ?? 'Doctor'),
         degree: row.degree ? String(row.degree) : null,
         specialty: row.specialty ? String(row.specialty) : null,
         chamber_name: row.chamber_name ? String(row.chamber_name) : null,
         territory_name: row.territory_name ? String(row.territory_name) : null,
-        requested_by: row.requested_by_name
-          ? String(row.requested_by_name)
-          : row.requested_by
-            ? String(row.requested_by)
-            : row.mpo_name
-              ? String(row.mpo_name)
-              : null,
+        requested_by: row.submitted_by_name
+          ? String(row.submitted_by_name)
+          : row.requested_by_name
+            ? String(row.requested_by_name)
+            : row.requested_by
+              ? String(row.requested_by)
+              : row.mpo_name
+                ? String(row.mpo_name)
+                : null,
         created_at: row.created_at ? String(row.created_at) : null,
         status: String(row.status ?? 'PENDING').toUpperCase(),
       };
@@ -471,7 +377,7 @@ function normalizeDashboard(payload: unknown): ManagerDashboardData {
   const summary: DashboardSummary = {
     total_mpos: toNumber(
       pickField(summarySource, ['total_mpos', 'mpo_count']),
-      team_activity.length,
+      rawTeam.length,
     ),
     todays_visits: toNumber(
       pickField(summarySource, [
@@ -494,298 +400,221 @@ function normalizeDashboard(payload: unknown): ManagerDashboardData {
         'pending_doctor_enlistments',
         'pending_doctor_approvals',
         'pending_approvals',
+        'pending_doctors',
         'pending_doctors_count',
       ]),
       pending_doctor_requests.length,
     ),
-    pending_tasks: toNumber(
-      pickField(summarySource, [
-        'pending_enlistment_tasks',
-        'pending_tasks',
-        'open_tasks',
-        'tasks_pending',
-      ]),
+    pending_chamber_approvals: toNumber(
+      pickField(summarySource, ['pending_chambers', 'pending_chamber_approvals']),
     ),
   };
 
   return {
     summary,
-    mpo_progress: team_activity,
-    team_activity,
-    active_call_plans,
-    active_tour_plans: active_call_plans,
     pending_doctor_requests,
   };
 }
 
-function normalizePendingDoctors(payload: unknown): PendingDoctor[] {
-  const rows = unwrapArray(payload, ['doctors', 'pending_doctors', 'items']);
-  return rows.map((item, idx) => {
-    const row = (item && typeof item === 'object'
-      ? item
-      : {}) as Record<string, unknown>;
-    const rawPhoto =
-      row.nameplate_photo_url ??
-      row.nameplate_url ??
-      row.photo_url ??
-      row.image_url ??
-      row.nameplate_image;
-
-    return {
-      doctor_id: toNumber(row.doctor_id ?? row.id, idx + 1),
-      doctor_name: String(row.doctor_name ?? row.full_name ?? row.name ?? 'Unnamed Doctor'),
-      bmdc_reg_no: String(row.bmdc_reg_no ?? row.bmdc_no ?? row.bmdc ?? 'N/A'),
-      degree: String(row.degree ?? row.qualification ?? 'N/A'),
-      specialty: String(row.specialty ?? row.speciality ?? 'General'),
-      category: String(row.category ?? row.tier ?? 'N/A'),
-      chamber_name: row.chamber_name ? String(row.chamber_name) : null,
-      chamber_address: String(
-        row.chamber_address ?? row.address ?? row.location ?? 'Address not provided',
-      ),
-      latitude: toNullableNumber(row.latitude ?? row.lat),
-      longitude: toNullableNumber(row.longitude ?? row.lng ?? row.lon),
-      nameplate_photo_url: resolveMediaUrl(rawPhoto ? String(rawPhoto) : null),
-      submitted_by_mpo: row.submitted_by_mpo
-        ? String(row.submitted_by_mpo)
-        : row.mpo_name
-          ? String(row.mpo_name)
-          : row.requested_by_name
-            ? String(row.requested_by_name)
-            : row.requested_by
-              ? String(row.requested_by)
-              : null,
-      territory_name: row.territory_name
-        ? String(row.territory_name)
-        : row.territory
-          ? String(row.territory)
-          : null,
-      created_at: row.created_at ? String(row.created_at) : null,
-    };
-  });
+function parseTargetBrandsList(raw: unknown): TargetBrandItem[] {
+  if (!Array.isArray(raw)) return [];
+  const list: TargetBrandItem[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    const product_id = toNullableNumber(pickField(obj, ['product_id', 'id']));
+    const brand_name = cleanNullableString(pickField(obj, ['brand_name', 'name']));
+    if (!product_id && !brand_name) continue;
+    list.push({ product_id, brand_name });
+  }
+  return list;
 }
 
-// Normalize doctor records from Oracle UPPERCASE, camelCase, or snake_case payloads
-function normalizeDoctor(
-  raw: Record<string, unknown>,
-  fallbackIndex: number,
-): MasterDoctor {
-  const title = cleanString(pickField(raw, ['title', 'TITLE']));
-  const rawName = cleanString(
-    pickField(raw, [
-      'full_name',
-      'FULL_NAME',
-      'fullName',
-      'doctor_name',
-      'DOCTOR_NAME',
-      'doctorName',
-      'name',
-      'NAME',
-    ]),
-  );
-
-  // Prefix doctor title cleanly without duplicating if already included
-  let displayName = rawName;
-  if (title && rawName) {
-    displayName = rawName.toLowerCase().startsWith(title.toLowerCase())
-      ? rawName
-      : `${title} ${rawName}`;
-  } else if (title && !rawName) {
-    displayName = title;
+function parseSpecializeDegreesList(raw: unknown): string[] {
+  if (Array.isArray(raw)) {
+    return raw.map((v) => String(v || '').trim()).filter(Boolean);
   }
+  if (typeof raw === 'string' && raw.trim()) {
+    return raw
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
+function mapPendingApprovalRow(
+  row: Record<string, unknown>,
+  requestType: 'DOCTOR' | 'CHAMBER',
+  idx: number,
+): PendingApprovalItem {
+  const doctorId = toNumber(pickField(row, ['doctor_id', 'id']), idx + 1);
+  const chamberId = toNullableNumber(pickField(row, ['chamber_id']));
+  const rawNameplate = pickField(row, [
+    'nameplate_photo_url',
+    'nameplate_image_url',
+    'nameplate_url',
+    'photo_url',
+    'image_url',
+  ]);
+  const rawVisitingCard = pickField(row, ['visiting_card_photo_url', 'visiting_card_url']);
+  const bmdc = cleanNullableString(pickField(row, ['bmdc_code', 'bmdc_reg_no', 'bmdc_no', 'bmdc']));
+  const doctorClass = cleanNullableString(pickField(row, ['doctor_class', 'category', 'tier']));
 
   return {
-    doctor_id: toNumber(
-      pickField(raw, ['doctor_id', 'DOCTOR_ID', 'doctorId', 'id', 'ID']),
-      fallbackIndex + 1,
-    ),
-    doctor_name: displayName || 'Unnamed Doctor',
-    degree: cleanNullableString(pickField(raw, ['degree', 'DEGREE'])),
-    specialty: cleanNullableString(
-      pickField(raw, ['specialty', 'SPECIALTY', 'speciality', 'SPECIALITY']),
-    ),
-    category: cleanNullableString(pickField(raw, ['category', 'CATEGORY'])),
-    chamber_name: cleanNullableString(
-      pickField(raw, ['chamber_name', 'CHAMBER_NAME', 'chamberName']),
-    ),
+    key: requestType === 'CHAMBER' ? `chamber-${chamberId ?? idx}` : `doctor-${doctorId}`,
+    request_type: requestType,
+    doctor_id: doctorId,
+    chamber_id: chamberId,
+    doctor_name:
+      cleanString(pickField(row, ['doctor_name', 'full_name', 'name'])) || 'Unnamed Doctor',
+    phone_number:
+      cleanString(pickField(row, ['phone_number', 'mobile'])) || 'N/A',
+    bmdc_reg_no: bmdc || 'N/A',
+    dob_day_month: cleanNullableString(pickField(row, ['dob_day_month'])),
+    marriage_day_month: cleanNullableString(pickField(row, ['marriage_day_month'])),
+    gender: cleanNullableString(pickField(row, ['gender'])),
+    religion: cleanNullableString(pickField(row, ['religion'])),
+    morning_institute: cleanNullableString(pickField(row, ['morning_institute'])),
+    is_qualified: toNumber(pickField(row, ['is_qualified']), 1),
+    degree: cleanString(pickField(row, ['degree', 'qualification'])) || 'N/A',
+    specialize_degrees: parseSpecializeDegreesList(row.specialize_degrees),
+    specialty: cleanString(pickField(row, ['specialty', 'speciality'])) || 'General',
+    designation: cleanNullableString(pickField(row, ['designation'])),
+    doctor_class: doctorClass,
+    category: doctorClass || 'N/A',
+    chamber_type: cleanNullableString(pickField(row, ['chamber_type'])) || 'Base/Regular',
+    chamber_name: cleanNullableString(pickField(row, ['chamber_name', 'hospital_name'])),
     chamber_address:
-      cleanString(
-        pickField(raw, [
-          'chamber_address',
-          'CHAMBER_ADDRESS',
-          'chamberAddress',
-          'address',
-          'ADDRESS',
-        ]),
-      ) || 'Address not specified',
-    territory_name: cleanNullableString(
-      pickField(raw, [
-        'territory_name',
-        'TERRITORY_NAME',
-        'territoryName',
-        'territory',
-        'TERRITORY',
+      cleanString(pickField(row, ['chamber_address', 'address', 'location'])) ||
+      'Address not provided',
+    chamber_phone: cleanNullableString(pickField(row, ['chamber_phone'])),
+    work_location: cleanNullableString(pickField(row, ['work_location'])),
+    visiting_shift: cleanNullableString(pickField(row, ['visiting_shift', 'shift'])),
+    visiting_days: cleanNullableString(pickField(row, ['visiting_days'])),
+    patients_per_day: toNullableNumber(pickField(row, ['patients_per_day'])),
+    chamber_category: cleanNullableString(pickField(row, ['chamber_category'])),
+    target_brands: parseTargetBrandsList(row.target_brands),
+    notes: cleanNullableString(pickField(row, ['notes'])),
+    latitude: toNullableNumber(pickField(row, ['chamber_lat', 'latitude', 'lat'])),
+    longitude: toNullableNumber(pickField(row, ['chamber_lng', 'longitude', 'lng', 'lon'])),
+    gps_location_name: cleanNullableString(pickField(row, ['gps_location_name'])),
+    gps_accuracy: toNullableNumber(pickField(row, ['gps_accuracy'])),
+    gps_timestamp: cleanNullableString(pickField(row, ['gps_timestamp'])),
+    nameplate_photo_url: resolveMediaUrl(rawNameplate ? String(rawNameplate) : null),
+    visiting_card_photo_url: resolveMediaUrl(rawVisitingCard ? String(rawVisitingCard) : null),
+    submitted_by_mpo: cleanNullableString(
+      pickField(row, [
+        'submitted_by_name',
+        'submitted_by_mpo',
+        'mpo_name',
+        'requested_by_name',
+        'requested_by',
       ]),
     ),
+    territory_name: cleanNullableString(pickField(row, ['territory_name', 'territory'])),
+    created_at: cleanNullableString(pickField(row, ['created_at'])),
+    status: cleanNullableString(pickField(row, ['status'])) || 'PENDING',
   };
 }
 
-function normalizeMasterDoctors(payload: unknown): MasterDoctor[] {
-  const rows = unwrapArray(payload, ['doctors', 'approved_doctors', 'items']);
+function normalizePendingDoctors(payload: unknown): PendingDoctor[] {
+  const source =
+    payload && typeof payload === 'object'
+      ? (payload as Record<string, unknown>)
+      : {};
+  const doctorRows = unwrapArray(payload, ['doctors', 'pending_doctors', 'items']);
+  const doctorItems = doctorRows.map((item, idx) =>
+    mapPendingApprovalRow(
+      (item && typeof item === 'object' ? item : {}) as Record<string, unknown>,
+      'DOCTOR',
+      idx,
+    ),
+  );
+
+  // Include standalone pending additional chambers for already-approved doctors
+  const coveredChamberIds = new Set(
+    doctorItems
+      .map((d) => d.chamber_id)
+      .filter((id): id is number => id !== null && id !== undefined),
+  );
+  const coveredPendingDoctorIds = new Set(doctorItems.map((d) => d.doctor_id));
+
+  const rawChambers = Array.isArray(source.chambers) ? source.chambers : [];
+  const chamberItems: PendingDoctor[] = [];
+  rawChambers.forEach((item, idx) => {
+    const row = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+    const chamberId = toNullableNumber(row.chamber_id);
+    const doctorId = toNumber(row.doctor_id, idx + 1);
+    const parentStatus = cleanString(row.doctor_approval_status)?.toUpperCase();
+    if (
+      (chamberId !== null && coveredChamberIds.has(chamberId)) ||
+      (parentStatus === 'PENDING' && coveredPendingDoctorIds.has(doctorId))
+    ) {
+      return;
+    }
+    chamberItems.push(mapPendingApprovalRow(row, 'CHAMBER', idx));
+  });
+
+  return [...doctorItems, ...chamberItems];
+}
+
+function normalizeMpoCalls(payload: unknown): MpoCallEntry[] {
+  const rows = unwrapArray(payload, ['visits', 'calls', 'items']);
   return rows.map((item, idx) => {
     const row = (item && typeof item === 'object'
       ? item
       : {}) as Record<string, unknown>;
-    return normalizeDoctor(row, idx);
-  });
-}
-
-function normalizeMpoCallPlan(
-  payload: unknown,
-  mpoId: number,
-  fallbackPeriod: CallPlanPeriod = 'all',
-): MpoChamberBreakdown {
-  const source = unwrapDataObject(payload);
-  const rawNotVisited = unwrapArray(source, [
-    'not_visited_chambers',
-    'pending_chambers',
-  ]);
-  const rawVisited = unwrapArray(source, ['visited_chambers']);
-  const mpoObj =
-    source.mpo && typeof source.mpo === 'object'
-      ? (source.mpo as Record<string, unknown>)
-      : source;
-  const summaryObj =
-    source.summary && typeof source.summary === 'object'
-      ? (source.summary as Record<string, unknown>)
-      : null;
-
-  const rawPeriod = cleanString(pickField(source, ['period']))?.toLowerCase();
-  const period: CallPlanPeriod =
-    rawPeriod === 'today' || rawPeriod === 'week' || rawPeriod === 'month' || rawPeriod === 'all'
-      ? rawPeriod
-      : fallbackPeriod;
-
-  const not_visited_chambers: NotVisitedChamber[] = rawNotVisited.map((item, idx) => {
-    const row = (item && typeof item === 'object'
-      ? item
-      : {}) as Record<string, unknown>;
-    return {
-      plan_id: toNullableNumber(pickField(row, ['plan_id'])),
-      doctor_id: toNumber(pickField(row, ['doctor_id', 'id']), idx + 1),
-      doctor_name:
-        cleanString(pickField(row, ['doctor_name', 'full_name', 'name'])) || 'Doctor',
-      degree: cleanNullableString(pickField(row, ['degree'])),
-      specialty: cleanNullableString(pickField(row, ['specialty', 'speciality'])),
-      chamber_name: cleanNullableString(pickField(row, ['chamber_name'])),
-      chamber_address:
-        cleanString(pickField(row, ['chamber_address', 'address'])) ||
-        'Address not provided',
-      planned_date: cleanNullableString(pickField(row, ['planned_date'])),
-      status: cleanNullableString(pickField(row, ['status'])),
-    };
-  });
-
-  const visited_chambers: VisitedChamber[] = rawVisited.map((item, idx) => {
-    const row = (item && typeof item === 'object'
-      ? item
-      : {}) as Record<string, unknown>;
-    const shiftValue = (
-      cleanString(pickField(row, ['visit_shift', 'shift'])) || 'MORNING'
-    ).toUpperCase();
-    const rawPrescriptions = Array.isArray(row.prescriptions)
-      ? row.prescriptions
+    const promoRaw = Array.isArray(row.promotional_items)
+      ? row.promotional_items
       : [];
-    const prescriptions: VisitedPrescription[] = rawPrescriptions.map(
-      (rxItem, rxIdx) => {
-        const rx = (rxItem && typeof rxItem === 'object'
-          ? rxItem
-          : {}) as Record<string, unknown>;
-        const rawMeds = Array.isArray(rx.medicines) ? rx.medicines : [];
-        const medicines: PrescriptionMedicine[] = rawMeds.map(
-          (medItem, medIdx) => {
-            const med = (medItem && typeof medItem === 'object'
-              ? medItem
-              : {}) as Record<string, unknown>;
-            return {
-              product_id: toNumber(pickField(med, ['product_id']), medIdx + 1),
-              brand_name: cleanNullableString(pickField(med, ['brand_name'])),
-              generic_name: cleanNullableString(pickField(med, ['generic_name'])),
-              strength_dosage: cleanNullableString(
-                pickField(med, ['strength_dosage']),
-              ),
-              quantity: toNullableNumber(pickField(med, ['quantity'])),
-            };
-          },
-        );
-        return {
-          prescription_id:
-            cleanString(pickField(rx, ['prescription_id'])) ||
-            `rx-${idx + 1}-${rxIdx + 1}`,
-          image_url: cleanNullableString(pickField(rx, ['image_url'])),
-          pharmacy_name: cleanNullableString(pickField(rx, ['pharmacy_name'])),
-          capture_time: cleanNullableString(pickField(rx, ['capture_time'])),
-          medicines,
-        };
-      },
-    );
+    const promotional_items: PromotionalCallItem[] = [];
+    for (const p of promoRaw) {
+      if (!p || typeof p !== 'object') continue;
+      const pObj = p as Record<string, unknown>;
+      promotional_items.push({
+        item_id: toNullableNumber(pickField(pObj, ['item_id', 'gift_id', 'id'])),
+        gift_id: toNullableNumber(pickField(pObj, ['gift_id', 'item_id', 'id'])),
+        name: cleanNullableString(pickField(pObj, ['name', 'gift_name'])),
+        quantity: toNumber(pickField(pObj, ['quantity', 'qty_given']), 1),
+      });
+    }
+
+    const rawRx = pickField(row, ['prescription_photo_url', 'rx_photo_url']);
+    const rawGiftImg = pickField(row, ['gift_image_url']);
 
     return {
-      visit_id: cleanNullableString(pickField(row, ['visit_id'])),
-      plan_id: toNullableNumber(pickField(row, ['plan_id'])),
-      doctor_id: toNumber(pickField(row, ['doctor_id', 'id']), idx + 1),
-      doctor_name:
-        cleanString(pickField(row, ['doctor_name', 'full_name', 'name'])) || 'Doctor',
-      chamber_name: cleanNullableString(pickField(row, ['chamber_name'])),
-      chamber_address: cleanNullableString(
-        pickField(row, ['chamber_address', 'address']),
-      ),
-      visit_date: cleanString(
-        pickField(row, ['visit_date', 'visited_at', 'created_at']),
-      ),
-      shift: shiftValue,
-      visit_shift: shiftValue,
-      distance_meters: toNullableNumber(
-        pickField(row, ['distance_meters', 'gps_distance']),
-      ),
-      prescription_count: toNumber(
-        pickField(row, ['prescription_count', 'rx_count']),
-        prescriptions.length,
-      ),
-      prescriptions,
-      remarks: cleanNullableString(pickField(row, ['remarks', 'notes'])),
+      visit_id: cleanString(pickField(row, ['visit_id', 'id'])) || `visit-${idx + 1}`,
+      mpo_id: toNumber(pickField(row, ['mpo_id']), 0),
+      mpo_name: cleanString(pickField(row, ['mpo_name', 'full_name'])) || 'Unknown MPO',
+      mpo_username: cleanNullableString(pickField(row, ['mpo_username', 'username'])),
+      doctor_id: toNumber(pickField(row, ['doctor_id']), 0),
+      doctor_name: cleanString(pickField(row, ['doctor_name'])) || 'Doctor',
+      doctor_degree: cleanNullableString(pickField(row, ['doctor_degree', 'degree'])),
+      doctor_specialty: cleanNullableString(pickField(row, ['doctor_specialty', 'specialty'])),
+      doctor_class: cleanNullableString(pickField(row, ['doctor_class'])),
+      chamber_id: toNullableNumber(pickField(row, ['chamber_id'])),
+      chamber_type: cleanNullableString(pickField(row, ['chamber_type'])),
+      chamber_name: cleanNullableString(pickField(row, ['chamber_name', 'hospital_name'])),
+      chamber_address: cleanNullableString(pickField(row, ['chamber_address'])),
+      chamber_category: cleanNullableString(pickField(row, ['chamber_category'])),
+      territory_name: cleanNullableString(pickField(row, ['territory_name'])),
+      visit_date: cleanString(pickField(row, ['visit_date'])),
+      check_in_time: cleanNullableString(pickField(row, ['check_in_time'])),
+      visit_shift: cleanNullableString(pickField(row, ['visit_shift', 'shift'])),
+      gps_lat: toNullableNumber(pickField(row, ['gps_lat', 'check_in_lat'])),
+      gps_lng: toNullableNumber(pickField(row, ['gps_lng', 'check_in_lng'])),
+      gps_location_name: cleanNullableString(pickField(row, ['gps_location_name'])),
+      gps_accuracy: toNullableNumber(pickField(row, ['gps_accuracy'])),
+      gps_timestamp: cleanNullableString(pickField(row, ['gps_timestamp'])),
+      distance_meters: toNullableNumber(pickField(row, ['distance_meters'])),
+      target_brands: parseTargetBrandsList(row.target_brands),
+      promotional_items,
+      prescription_photo_url: resolveMediaUrl(rawRx ? String(rawRx) : null),
+      gift_image_url: resolveMediaUrl(rawGiftImg ? String(rawGiftImg) : null),
+      remarks: cleanNullableString(pickField(row, ['remarks'])),
     };
   });
-
-  return {
-    mpo_id: toNumber(pickField(mpoObj, ['mpo_id']), mpoId),
-    mpo_name:
-      cleanNullableString(pickField(mpoObj, ['mpo_name', 'full_name'])) ?? undefined,
-    territory_name:
-      cleanNullableString(pickField(source, ['territory_name'])) ?? undefined,
-    period,
-    summary: summaryObj
-      ? {
-          total_assigned: toNumber(
-            pickField(summaryObj, ['total_assigned']),
-            visited_chambers.length + not_visited_chambers.length,
-          ),
-          visited_count: toNumber(
-            pickField(summaryObj, ['visited_count']),
-            visited_chambers.length,
-          ),
-          not_visited_count: toNumber(
-            pickField(summaryObj, ['not_visited_count']),
-            not_visited_chambers.length,
-          ),
-        }
-      : {
-          total_assigned: visited_chambers.length + not_visited_chambers.length,
-          visited_count: visited_chambers.length,
-          not_visited_count: not_visited_chambers.length,
-        },
-    visited_chambers,
-    not_visited_chambers,
-  };
 }
 
 export const authApi = {
@@ -824,21 +653,6 @@ export const dashboardApi = {
     });
     return normalizeDashboard(response);
   },
-
-  async getMpoCallPlan(
-    mpoId: number,
-    period: CallPlanPeriod = 'all',
-  ): Promise<MpoChamberBreakdown> {
-    const response = await apiRequest<unknown>(
-      `/api/v1/manager/mpo/${encodeURIComponent(String(mpoId))}/call-plan?period=${encodeURIComponent(period)}`,
-      {
-        method: 'GET',
-        requiresAuth: true,
-        cache: 'no-store',
-      },
-    );
-    return normalizeMpoCallPlan(response, mpoId, period);
-  },
 };
 
 export const doctorsApi = {
@@ -852,30 +666,42 @@ export const doctorsApi = {
   },
 
   async verifyDoctor(payload: VerifyDoctorPayload): Promise<void> {
-    await apiRequest<unknown>('/api/v1/doctors/verify', {
+    const endpoint =
+      payload.entity_type === 'CHAMBER'
+        ? '/api/v1/doctors/chambers/verify'
+        : '/api/v1/doctors/verify';
+    await apiRequest<unknown>(endpoint, {
       method: 'POST',
       requiresAuth: true,
       body: JSON.stringify(payload),
     });
   },
-};
 
-export const callPlansApi = {
-  async getApprovedDoctors(): Promise<MasterDoctor[]> {
+  async getApprovedDoctorsCount(): Promise<number> {
     const response = await apiRequest<unknown>('/api/v1/sync/master-data', {
       method: 'GET',
       requiresAuth: true,
       cache: 'no-store',
     });
-    return normalizeMasterDoctors(response);
+    return unwrapArray(response, ['doctors', 'approved_doctors', 'items']).length;
   },
+};
 
-  async assignCallPlan(payload: AssignCallPlanPayload): Promise<void> {
-    await apiRequest<unknown>('/api/v1/manager/call-plans', {
-      method: 'POST',
-      requiresAuth: true,
-      body: JSON.stringify(payload),
+export const callsApi = {
+  async getManagerCalls(params: MpoCallsQueryParams = {}): Promise<MpoCallEntry[]> {
+    const qs = buildQueryString({
+      today_only: params.today_only ? 'true' : undefined,
+      shift: params.shift || undefined,
+      from_date: params.from_date || undefined,
+      to_date: params.to_date || undefined,
+      limit: params.limit,
     });
+    const response = await apiRequest<unknown>(`/api/v1/manager/visits${qs}`, {
+      method: 'GET',
+      requiresAuth: true,
+      cache: 'no-store',
+    });
+    return normalizeMpoCalls(response);
   },
 };
 

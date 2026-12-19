@@ -5,22 +5,21 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  CalendarRange,
   ChevronDown,
-  ClipboardList,
   LayoutDashboard,
   LogOut,
   MapPin,
   Menu,
   Package,
+  PhoneCall,
   RefreshCw,
   ShieldAlert,
-  TrendingUp,
   User,
   UserCheck,
   Users,
   X,
 } from 'lucide-react';
+import { doctorsApi } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { isWebPortalRole } from '@/types/auth';
 
@@ -29,13 +28,18 @@ interface NavItem {
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   adminOnly?: boolean;
+  showPendingBadge?: boolean;
 }
 
 const COMMON_NAV_ITEMS: NavItem[] = [
-  { label: 'Overview', href: '/dashboard', icon: LayoutDashboard },
-  { label: 'Doctor Enlistment', href: '/dashboard/approvals', icon: UserCheck },
-  { label: 'Assign Call Plan', href: '/dashboard/call-plans', icon: CalendarRange },
-  { label: 'Call Plan Progress', href: '/dashboard/mpo-progress', icon: TrendingUp },
+  { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+  {
+    label: 'Approvals',
+    href: '/dashboard/approvals',
+    icon: UserCheck,
+    showPendingBadge: true,
+  },
+  { label: 'MPO Calls', href: '/dashboard/calls', icon: PhoneCall },
 ];
 
 // Restricted links only shown to ADMIN users
@@ -43,7 +47,7 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
   { label: 'Territories', href: '/dashboard/territories', icon: MapPin, adminOnly: true },
   { label: 'Users & Roles', href: '/dashboard/users', icon: Users, adminOnly: true },
   { label: 'Products & Stock', href: '/dashboard/inventory', icon: Package, adminOnly: true },
-  { label: 'Activity Logs', href: '/dashboard/logs', icon: ClipboardList, adminOnly: true },
+  // Intentionally hidden from sidebar navigation; /dashboard/logs route remains intact
 ];
 
 interface DashboardShellProps {
@@ -69,12 +73,37 @@ export function DashboardShell({
   const router = useRouter();
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [pendingCount, setPendingCount] = useState<number>(0);
   const profileMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setMobileDrawerOpen(false);
     setProfileMenuOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (isLoading || !isAuthenticated || !user || !isWebPortalRole(user.role)) return;
+    let cancelled = false;
+
+    const loadPendingBadge = async () => {
+      try {
+        const list = await doctorsApi.getPendingDoctors();
+        if (!cancelled) setPendingCount(list.length);
+      } catch {
+        // Keep badge resilient if background count refresh fails
+      }
+    };
+
+    void loadPendingBadge();
+    const handleRefreshEvent = () => {
+      void loadPendingBadge();
+    };
+    window.addEventListener('pharmadcr:pending-updated', handleRefreshEvent);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('pharmadcr:pending-updated', handleRefreshEvent);
+    };
+  }, [isLoading, isAuthenticated, user, pathname]);
 
   useEffect(() => {
     if (!mobileDrawerOpen) return;
@@ -188,18 +217,25 @@ export function DashboardShell({
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors ${
+                    className={`flex items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm transition-colors ${
                       active
                         ? 'border border-blue-200 bg-blue-50 font-medium text-blue-700'
                         : 'border border-transparent font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                     }`}
                   >
-                    <Icon
-                      className={`h-4 w-4 shrink-0 ${
-                        active ? 'text-blue-600' : 'text-slate-400'
-                      }`}
-                    />
-                    <span className="truncate">{item.label}</span>
+                    <span className="flex min-w-0 items-center gap-3">
+                      <Icon
+                        className={`h-4 w-4 shrink-0 ${
+                          active ? 'text-blue-600' : 'text-slate-400'
+                        }`}
+                      />
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {item.showPendingBadge && pendingCount > 0 && (
+                      <span className="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 tabular-nums">
+                        {pendingCount}
+                      </span>
+                    )}
                   </Link>
                 </li>
               );

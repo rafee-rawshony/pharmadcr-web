@@ -1,32 +1,16 @@
-// Shared dashboard, doctor enlistment, call plan, and MPO progress types
+// Shared dashboard, approvals, and MPO call monitoring types
 
 export interface DashboardSummary {
   total_mpos: number;
   todays_visits: number;
   todays_prescriptions: number;
   pending_doctor_approvals: number;
-  pending_tasks: number;
-}
-
-export interface MpoChamberProgress {
-  mpo_id: number;
-  full_name: string;
-  username?: string;
-  territory_name: string;
-  area_name?: string | null;
-  completed_calls: number;
-  assigned_calls: number;
-  visited_chambers: number;
-  assigned_chambers: number;
-  pending_chambers: number;
-  calls: number;
-  visit_count: number;
-  prescriptions: number;
-  prescription_count: number;
+  pending_chamber_approvals: number;
 }
 
 export interface PendingDoctorRequest {
   id: number | string;
+  request_type?: 'DOCTOR' | 'CHAMBER';
   doctor_name: string;
   degree?: string | null;
   specialty?: string | null;
@@ -37,122 +21,115 @@ export interface PendingDoctorRequest {
   status: 'PENDING' | 'APPROVED' | 'REJECTED' | string;
 }
 
-export interface ActiveCallPlan {
-  plan_id: number;
-  doctor_id: number;
-  mpo_id: number;
-  mpo_name: string;
-  planned_date?: string | null;
-  status: string;
-}
-
-export type ActiveTourPlan = ActiveCallPlan;
-
 export interface ManagerDashboardData {
   summary: DashboardSummary;
-  mpo_progress: MpoChamberProgress[];
-  team_activity: MpoChamberProgress[];
-  active_call_plans: ActiveCallPlan[];
-  active_tour_plans: ActiveCallPlan[];
   pending_doctor_requests: PendingDoctorRequest[];
 }
 
-export interface PendingDoctor {
+export interface TargetBrandItem {
+  product_id?: number | null;
+  brand_name?: string | null;
+}
+
+export interface PromotionalCallItem {
+  item_id?: number | null;
+  gift_id?: number | null;
+  name?: string | null;
+  quantity: number;
+}
+
+export interface PendingApprovalItem {
+  key: string;
+  request_type: 'DOCTOR' | 'CHAMBER';
   doctor_id: number;
+  chamber_id?: number | null;
   doctor_name: string;
+  phone_number: string;
   bmdc_reg_no: string;
+  dob_day_month?: string | null;
+  marriage_day_month?: string | null;
+  gender?: string | null;
+  religion?: string | null;
+  morning_institute?: string | null;
+  is_qualified: number;
   degree: string;
+  specialize_degrees: string[];
   specialty: string;
+  designation?: string | null;
+  doctor_class?: string | null;
   category: string;
+  chamber_type?: string | null;
   chamber_name?: string | null;
   chamber_address: string;
+  chamber_phone?: string | null;
+  work_location?: string | null;
+  visiting_shift?: string | null;
+  visiting_days?: string | null;
+  patients_per_day?: number | null;
+  chamber_category?: string | null;
+  target_brands: TargetBrandItem[];
+  notes?: string | null;
   latitude?: number | null;
   longitude?: number | null;
+  gps_location_name?: string | null;
+  gps_accuracy?: number | null;
+  gps_timestamp?: string | null;
   nameplate_photo_url?: string | null;
+  visiting_card_photo_url?: string | null;
   submitted_by_mpo?: string | null;
   territory_name?: string | null;
   created_at?: string | null;
-}
-
-export interface VerifyDoctorPayload {
-  doctor_id: number;
-  action: 'APPROVED' | 'REJECTED';
-  rejection_reason?: string;
-}
-
-export interface MasterDoctor {
-  doctor_id: number;
-  doctor_name: string;
-  degree?: string | null;
-  specialty?: string | null;
-  category?: string | null;
-  chamber_name?: string | null;
-  chamber_address: string;
-  territory_name?: string | null;
-}
-
-export interface AssignCallPlanPayload {
-  mpo_id: number;
-  planned_date: string;
-  doctor_ids: number[];
-}
-
-export type CallPlanPeriod = 'all' | 'today' | 'week' | 'month';
-
-export interface NotVisitedChamber {
-  plan_id?: number | null;
-  doctor_id: number;
-  doctor_name: string;
-  degree?: string | null;
-  specialty?: string | null;
-  chamber_name?: string | null;
-  chamber_address: string;
-  planned_date?: string | null;
   status?: string | null;
 }
 
-export interface PrescriptionMedicine {
-  product_id: number;
-  brand_name?: string | null;
-  generic_name?: string | null;
-  strength_dosage?: string | null;
-  quantity?: number | null;
+export type PendingDoctor = PendingApprovalItem;
+
+export interface VerifyDoctorPayload {
+  doctor_id?: number;
+  chamber_id?: number;
+  entity_type?: 'DOCTOR' | 'CHAMBER';
+  action: 'APPROVED' | 'REJECTED';
+  comment?: string;
+  rejection_reason?: string;
+  rejection_comment?: string;
 }
 
-export interface VisitedPrescription {
-  prescription_id: string;
-  image_url?: string | null;
-  pharmacy_name?: string | null;
-  capture_time?: string | null;
-  medicines: PrescriptionMedicine[];
-}
-
-export interface VisitedChamber {
-  visit_id?: string | null;
-  plan_id?: number | null;
+export interface MpoCallEntry {
+  visit_id: string;
+  mpo_id: number;
+  mpo_name: string;
+  mpo_username?: string | null;
   doctor_id: number;
   doctor_name: string;
+  doctor_degree?: string | null;
+  doctor_specialty?: string | null;
+  doctor_class?: string | null;
+  chamber_id?: number | null;
+  chamber_type?: string | null;
   chamber_name?: string | null;
   chamber_address?: string | null;
+  chamber_category?: string | null;
+  territory_name?: string | null;
   visit_date: string;
-  shift: 'MORNING' | 'EVENING' | string;
-  visit_shift: 'MORNING' | 'EVENING' | string;
+  check_in_time?: string | null;
+  visit_shift?: string | null;
+  gps_lat?: number | null;
+  gps_lng?: number | null;
+  gps_location_name?: string | null;
+  gps_accuracy?: number | null;
+  gps_timestamp?: string | null;
   distance_meters?: number | null;
-  prescription_count: number;
-  prescriptions: VisitedPrescription[];
+  target_brands: TargetBrandItem[];
+  promotional_items: PromotionalCallItem[];
+  prescription_photo_url?: string | null;
+  gift_image_url?: string | null;
   remarks?: string | null;
 }
 
-export interface MpoChamberBreakdown {
-  mpo_id: number;
-  mpo_name?: string;
-  territory_name?: string;
-  period?: CallPlanPeriod;
-  summary?: {
-    total_assigned: number;
-    visited_count: number;
-    not_visited_count: number;
-  };
-  visited_chambers: VisitedChamber[];
-  not_visited_chambers: NotVisitedChamber[];
+export interface MpoCallsQueryParams {
+  today_only?: boolean;
+  shift?: 'MORNING' | 'EVENING' | '';
+  from_date?: string;
+  to_date?: string;
+  limit?: number;
 }
