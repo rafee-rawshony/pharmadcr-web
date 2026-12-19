@@ -134,6 +134,7 @@ export interface MpoCallEntry {
   distance_meters?: number | null;
   target_brands: TargetBrandItem[];
   promotional_items: PromotionalCallItem[];
+  work_with?: string[];
   prescription_photo_url?: string | null;
   prescriptions?: CallPrescriptionEntry[];
   rx_count?: number;

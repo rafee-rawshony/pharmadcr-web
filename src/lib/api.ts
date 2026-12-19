@@ -635,6 +635,31 @@ function normalizeMpoCalls(payload: unknown): MpoCallEntry[] {
 
     const rxCount = toNullableNumber(row.rx_count) ?? prescriptions.length;
 
+    const rawWorkWith = pickField(row, ['work_with', 'work_with_json']);
+    let workWithItems: unknown[] = [];
+    if (Array.isArray(rawWorkWith)) {
+      workWithItems = rawWorkWith;
+    } else if (typeof rawWorkWith === 'string') {
+      const trimmedWorkWith = rawWorkWith.trim();
+      if (trimmedWorkWith.startsWith('[')) {
+        try {
+          const parsed = JSON.parse(trimmedWorkWith);
+          if (Array.isArray(parsed)) workWithItems = parsed;
+        } catch {
+          workWithItems = [];
+        }
+      } else if (trimmedWorkWith.length > 0) {
+        workWithItems = trimmedWorkWith.split(',');
+      }
+    }
+    const work_with = Array.from(
+      new Set(
+        workWithItems
+          .map((item) => (typeof item === 'string' ? item.trim() : ''))
+          .filter(Boolean),
+      ),
+    );
+
     return {
       visit_id: cleanString(pickField(row, ['visit_id', 'id'])) || `visit-${idx + 1}`,
       mpo_id: toNumber(pickField(row, ['mpo_id']), 0),
@@ -662,6 +687,7 @@ function normalizeMpoCalls(payload: unknown): MpoCallEntry[] {
       distance_meters: toNullableNumber(pickField(row, ['distance_meters'])),
       target_brands: parseTargetBrandsList(row.target_brands),
       promotional_items,
+      work_with,
       prescription_photo_url: fallbackRxUrl || prescriptions[0]?.image_url || null,
       prescriptions,
       rx_count: rxCount,

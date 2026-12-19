@@ -137,6 +137,7 @@ export default function MpoCallsPage() {
         call.territory_name,
         ...call.target_brands.map((b) => b.brand_name),
         ...call.promotional_items.map((p) => p.name),
+        ...(call.work_with ?? []),
       ]
         .filter(Boolean)
         .some((field) => String(field).toLowerCase().includes(q)),
@@ -289,6 +290,7 @@ export default function MpoCallsPage() {
                     <th className="px-4 py-3">MPO & Territory</th>
                     <th className="px-4 py-3">Doctor & Chamber</th>
                     <th className="px-4 py-3">Shift & Time</th>
+                    <th className="px-4 py-3">Work With</th>
                     <th className="px-4 py-3">Target Brands</th>
                     <th className="px-4 py-3">Promo Items</th>
                     <th className="px-4 py-3">GPS Verification</th>
@@ -355,6 +357,23 @@ export default function MpoCallsPage() {
                           <p className="mt-1.5 text-xs text-slate-600">
                             {formatCallDateTime(call.check_in_time, call.visit_date)}
                           </p>
+                        </td>
+
+                        <td className="px-4 py-3.5">
+                          {(call.work_with ?? []).length > 0 ? (
+                            <div className="flex flex-wrap gap-1">
+                              {(call.work_with ?? []).map((person, idx) => (
+                                <span
+                                  key={`ww-${idx}`}
+                                  className="inline-flex rounded border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[11px] font-medium text-indigo-700 whitespace-nowrap"
+                                >
+                                  {person}
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="text-xs text-slate-400">—</span>
+                          )}
                         </td>
 
                         <td className="px-4 py-3.5">
@@ -493,6 +512,24 @@ export default function MpoCallsPage() {
                           {call.gps_accuracy ? ` (±${call.gps_accuracy.toFixed(1)}m)` : ''}
                         </span>
                       </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                        Work With:
+                      </span>
+                      {(call.work_with ?? []).length > 0 ? (
+                        (call.work_with ?? []).map((person, idx) => (
+                          <span
+                            key={`mww-${idx}`}
+                            className="inline-flex rounded border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[11px] font-medium text-indigo-700"
+                          >
+                            {person}
+                          </span>
+                        ))
+                      ) : (
+                        <span className="text-xs text-slate-400">—</span>
+                      )}
                     </div>
 
                     {(call.target_brands.length > 0 || call.promotional_items.length > 0) && (
