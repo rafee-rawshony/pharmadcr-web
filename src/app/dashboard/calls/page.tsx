@@ -8,11 +8,9 @@ import {
   Clock,
   FileText,
   Filter,
-  Gift,
   MapPin,
   Navigation,
   PhoneCall,
-  Pill,
   Search,
   User,
   X,
@@ -270,7 +268,8 @@ export default function MpoCallsPage() {
                     <th className="px-4 py-3">MPO & Territory</th>
                     <th className="px-4 py-3">Doctor & Chamber</th>
                     <th className="px-4 py-3">Shift & Time</th>
-                    <th className="px-4 py-3">Target Brands & Promo Items</th>
+                    <th className="px-4 py-3">Target Brands</th>
+                    <th className="px-4 py-3">Promo Items</th>
                     <th className="px-4 py-3">GPS Verification</th>
                     <th className="px-4 py-3 text-right">Rx Photo</th>
                   </tr>
@@ -334,44 +333,40 @@ export default function MpoCallsPage() {
                         </td>
 
                         <td className="px-4 py-3.5">
-                          <div className="space-y-1.5">
-                            {call.target_brands.length > 0 && (
-                              <div className="flex flex-wrap gap-1">
-                                {call.target_brands.map((brand, idx) => (
-                                  <span
-                                    key={`tb-${idx}`}
-                                    className="inline-flex items-center gap-1 rounded border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[11px] font-medium text-blue-700"
-                                  >
-                                    <Pill className="h-2.5 w-2.5" />
-                                    <span>
-                                      {brand.brand_name || `Brand #${brand.product_id}`}
-                                    </span>
+                          {call.target_brands.length > 0 ? (
+                            <ul className="space-y-1 text-xs text-slate-700">
+                              {call.target_brands.map((brand, idx) => (
+                                <li key={`tb-${idx}`} className="flex items-start gap-1.5">
+                                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-500" />
+                                  <span className="font-medium text-slate-800">
+                                    {brand.brand_name || `Brand #${brand.product_id}`}
                                   </span>
-                                ))}
-                              </div>
-                            )}
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <span className="text-xs text-slate-400">None</span>
+                          )}
+                        </td>
 
-                            {call.promotional_items.length > 0 && (
-                              <div className="flex flex-wrap gap-1">
-                                {call.promotional_items.map((item, idx) => (
-                                  <span
-                                    key={`pi-${idx}`}
-                                    className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700"
-                                  >
-                                    <Gift className="h-2.5 w-2.5" />
-                                    <span>
-                                      {item.name || `Item #${item.item_id}`} ×{item.quantity}
-                                    </span>
+                        <td className="px-4 py-3.5">
+                          {call.promotional_items.length > 0 ? (
+                            <ul className="space-y-1 text-xs text-slate-700">
+                              {call.promotional_items.map((item, idx) => (
+                                <li key={`pi-${idx}`} className="flex items-start gap-1.5">
+                                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
+                                  <span>
+                                    <span className="font-medium text-slate-800">
+                                      {item.name || `Item #${item.item_id}`}
+                                    </span>{' '}
+                                    <span className="text-slate-500">×{item.quantity}</span>
                                   </span>
-                                ))}
-                              </div>
-                            )}
-
-                            {call.target_brands.length === 0 &&
-                              call.promotional_items.length === 0 && (
-                                <span className="text-xs text-slate-400">None recorded</span>
-                              )}
-                          </div>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <span className="text-xs text-slate-400">None</span>
+                          )}
                         </td>
 
                         <td className="px-4 py-3.5 text-xs text-slate-600">
@@ -477,27 +472,44 @@ export default function MpoCallsPage() {
                     </div>
 
                     {(call.target_brands.length > 0 || call.promotional_items.length > 0) && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {call.target_brands.map((brand, idx) => (
-                          <span
-                            key={`mtb-${idx}`}
-                            className="inline-flex items-center gap-1 rounded border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700"
-                          >
-                            <Pill className="h-3 w-3" />
-                            <span>{brand.brand_name || `Brand #${brand.product_id}`}</span>
-                          </span>
-                        ))}
-                        {call.promotional_items.map((item, idx) => (
-                          <span
-                            key={`mpi-${idx}`}
-                            className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700"
-                          >
-                            <Gift className="h-3 w-3" />
-                            <span>
-                              {item.name || `Item #${item.item_id}`} ×{item.quantity}
-                            </span>
-                          </span>
-                        ))}
+                      <div className="grid gap-3 rounded-lg border border-slate-100 bg-slate-50/70 p-2.5 sm:grid-cols-2">
+                        <div>
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                            Target Brands
+                          </p>
+                          {call.target_brands.length > 0 ? (
+                            <ul className="mt-1 space-y-0.5 text-xs text-slate-700">
+                              {call.target_brands.map((brand, idx) => (
+                                <li key={`mtb-${idx}`} className="flex items-start gap-1.5">
+                                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-500" />
+                                  <span>{brand.brand_name || `Brand #${brand.product_id}`}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <p className="mt-1 text-xs text-slate-400">None</p>
+                          )}
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                            Promo Items
+                          </p>
+                          {call.promotional_items.length > 0 ? (
+                            <ul className="mt-1 space-y-0.5 text-xs text-slate-700">
+                              {call.promotional_items.map((item, idx) => (
+                                <li key={`mpi-${idx}`} className="flex items-start gap-1.5">
+                                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
+                                  <span>
+                                    {item.name || `Item #${item.item_id}`}{' '}
+                                    <span className="text-slate-500">×{item.quantity}</span>
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <p className="mt-1 text-xs text-slate-400">None</p>
+                          )}
+                        </div>
                       </div>
                     )}
 
