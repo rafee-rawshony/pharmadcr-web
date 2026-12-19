@@ -94,6 +94,19 @@ export interface VerifyDoctorPayload {
   rejection_comment?: string;
 }
 
+export interface CallPrescriptionMedicineItem {
+  product_id?: number;
+  medicine_name: string;
+  quantity?: number;
+}
+
+export interface CallPrescriptionEntry {
+  prescription_id?: number | string;
+  image_url: string;
+  capture_time?: string;
+  items?: CallPrescriptionMedicineItem[];
+}
+
 export interface MpoCallEntry {
   visit_id: string;
   mpo_id: number;
@@ -122,6 +135,8 @@ export interface MpoCallEntry {
   target_brands: TargetBrandItem[];
   promotional_items: PromotionalCallItem[];
   prescription_photo_url?: string | null;
+  prescriptions?: CallPrescriptionEntry[];
+  rx_count?: number;
   gift_image_url?: string | null;
   remarks?: string | null;
 }

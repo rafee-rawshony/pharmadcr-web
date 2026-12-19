@@ -20,7 +20,16 @@ import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ImageZoomModal } from '@/components/ui/ImageZoomModal';
 import { ApiError, callsApi } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
-import { MpoCallEntry } from '@/types/dashboard';
+import { CallPrescriptionEntry, MpoCallEntry } from '@/types/dashboard';
+
+function getCallPrescriptions(call: MpoCallEntry): CallPrescriptionEntry[] {
+  const fromArray = (call.prescriptions ?? []).filter((rx) => Boolean(rx?.image_url));
+  if (fromArray.length > 0) return fromArray;
+  if (call.prescription_photo_url) {
+    return [{ image_url: call.prescription_photo_url, items: [] }];
+  }
+  return [];
+}
 
 function formatCallDateTime(rawDate?: string | null, fallbackDate?: string): string {
   const value = rawDate || fallbackDate;
@@ -58,12 +67,24 @@ export default function MpoCallsPage() {
   const [shiftFilter, setShiftFilter] = useState<'ALL' | 'MORNING' | 'EVENING'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Prescription photo lightbox state
+  // Multi-Rx viewer & prescription photo lightbox states
+  const [selectedCallForRx, setSelectedCallForRx] = useState<MpoCallEntry | null>(null);
   const [zoomRx, setZoomRx] = useState<{
     url: string;
     title: string;
     subtitle: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (!selectedCallForRx) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && zoomRx === null) {
+        setSelectedCallForRx(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedCallForRx, zoomRx]);
 
   const fetchCalls = useCallback(
     async (isManualRefresh = false) => {
@@ -286,6 +307,10 @@ export default function MpoCallsPage() {
                           ? `${Math.round(call.distance_meters)}m dist`
                           : null;
 
+                    const callPrescriptions = getCallPrescriptions(call);
+                    const totalRxCount = Math.max(callPrescriptions.length, call.rx_count ?? 0);
+                    const firstRx = callPrescriptions[0] ?? null;
+
                     return (
                       <tr key={call.visit_id} className="hover:bg-slate-50/70">
                         <td className="px-4 py-3.5">
@@ -384,28 +409,24 @@ export default function MpoCallsPage() {
                         </td>
 
                         <td className="px-4 py-3.5 text-right">
-                          {call.prescription_photo_url ? (
+                          {firstRx ? (
                             <button
                               type="button"
-                              onClick={() =>
-                                setZoomRx({
-                                  url: call.prescription_photo_url!,
-                                  title: `${call.doctor_name} — Prescription Photo`,
-                                  subtitle: `MPO: ${call.mpo_name} · ${formatCallDateTime(call.check_in_time, call.visit_date)}`,
-                                })
-                              }
-                              className="group relative inline-block h-14 w-16 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 hover:border-blue-500"
-                              title="Click to inspect prescription photo"
+                              onClick={() => setSelectedCallForRx(call)}
+                              className="group inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white p-1 pr-2.5 text-left transition-colors hover:border-blue-400 hover:bg-blue-50/40"
+                              title={`Inspect ${totalRxCount} prescription${totalRxCount > 1 ? 's' : ''}`}
                             >
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={call.prescription_photo_url}
-                                alt="Prescription preview"
-                                className="h-full w-full object-cover transition-transform group-hover:scale-105"
-                              />
-                              <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-0.5 bg-slate-900/75 py-0.5 text-[9px] font-semibold text-white">
-                                <ZoomIn className="h-2.5 w-2.5 text-blue-300" />
-                                View
+                              <div className="relative h-12 w-14 shrink-0 overflow-hidden rounded-md border border-slate-200 bg-slate-100">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={firstRx.image_url}
+                                  alt="Prescription preview"
+                                  className="h-full w-full object-cover transition-transform group-hover:scale-105"
+                                />
+                              </div>
+                              <span className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 tabular-nums">
+                                <ZoomIn className="h-3 w-3" />
+                                {totalRxCount} Rx
                               </span>
                             </button>
                           ) : (
@@ -427,6 +448,9 @@ export default function MpoCallsPage() {
               {filteredCalls.map((call) => {
                 const shiftText = formatShiftLabel(call.visit_shift);
                 const isMorning = shiftText.toUpperCase() === 'MORNING';
+                const mobileRxList = getCallPrescriptions(call);
+                const mobileRxCount = Math.max(mobileRxList.length, call.rx_count ?? 0);
+                const mobileFirstRx = mobileRxList[0] ?? null;
                 return (
                   <div key={call.visit_id} className="space-y-3 p-4">
                     <div className="flex items-start justify-between gap-3">
@@ -513,20 +537,22 @@ export default function MpoCallsPage() {
                       </div>
                     )}
 
-                    {call.prescription_photo_url && (
+                    {mobileFirstRx && (
                       <button
                         type="button"
-                        onClick={() =>
-                          setZoomRx({
-                            url: call.prescription_photo_url!,
-                            title: `${call.doctor_name} — Prescription Photo`,
-                            subtitle: `MPO: ${call.mpo_name} · ${formatCallDateTime(call.check_in_time, call.visit_date)}`,
-                          })
-                        }
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700"
+                        onClick={() => setSelectedCallForRx(call)}
+                        className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 p-1.5 pr-3 text-xs font-semibold text-blue-700 hover:bg-blue-100/70"
                       >
+                        <div className="h-9 w-11 overflow-hidden rounded border border-blue-200 bg-white">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={mobileFirstRx.image_url}
+                            alt="Prescription thumbnail"
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
                         <ZoomIn className="h-3.5 w-3.5" />
-                        <span>View Prescription Photo</span>
+                        <span>View Prescriptions ({mobileRxCount} Rx)</span>
                       </button>
                     )}
                   </div>
@@ -536,6 +562,158 @@ export default function MpoCallsPage() {
           </section>
         )}
       </div>
+
+      {/* Multi-Rx Viewer Modal */}
+      {selectedCallForRx && (() => {
+        const modalRxList = getCallPrescriptions(selectedCallForRx);
+        const modalRxCount = Math.max(modalRxList.length, selectedCallForRx.rx_count ?? 0);
+
+        return (
+          <div
+            className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/55 p-3 backdrop-blur-[1px] sm:p-6"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${selectedCallForRx.doctor_name} prescriptions`}
+            onClick={() => setSelectedCallForRx(null)}
+          >
+            <div
+              className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="truncate text-base font-semibold text-slate-900">
+                      {selectedCallForRx.doctor_name}
+                    </h3>
+                    <span className="inline-flex items-center rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700 tabular-nums">
+                      {modalRxCount} Rx
+                    </span>
+                  </div>
+                  <p className="mt-0.5 truncate text-xs text-slate-500">
+                    MPO: {selectedCallForRx.mpo_name} ·{' '}
+                    {formatCallDateTime(
+                      selectedCallForRx.check_in_time,
+                      selectedCallForRx.visit_date,
+                    )}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedCallForRx(null)}
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                  aria-label="Close prescriptions viewer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-slate-50 p-4 sm:p-5">
+                {modalRxList.map((rx, index) => {
+                  const rxLabel = `Rx #${index + 1}`;
+                  const items = rx.items ?? [];
+
+                  return (
+                    <div
+                      key={String(rx.prescription_id ?? `rx-item-${index}`)}
+                      className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-4 py-2.5">
+                        <div className="flex items-center gap-2.5">
+                          <span className="rounded-md bg-blue-600 px-2 py-0.5 text-xs font-semibold text-white">
+                            {rxLabel}
+                          </span>
+                          {rx.capture_time && (
+                            <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+                              <Clock className="h-3 w-3" />
+                              {formatCallDateTime(rx.capture_time)}
+                            </span>
+                          )}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setZoomRx({
+                              url: rx.image_url,
+                              title: `${selectedCallForRx.doctor_name} — ${rxLabel}`,
+                              subtitle: `MPO: ${selectedCallForRx.mpo_name}${
+                                rx.capture_time
+                                  ? ` · ${formatCallDateTime(rx.capture_time)}`
+                                  : ''
+                              }`,
+                            })
+                          }
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-blue-400 hover:text-blue-700"
+                        >
+                          <ZoomIn className="h-3.5 w-3.5" />
+                          <span>Zoom Image</span>
+                        </button>
+                      </div>
+
+                      <div className="grid gap-4 p-4 md:grid-cols-[280px,1fr]">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setZoomRx({
+                              url: rx.image_url,
+                              title: `${selectedCallForRx.doctor_name} — ${rxLabel}`,
+                              subtitle: `MPO: ${selectedCallForRx.mpo_name}${
+                                rx.capture_time
+                                  ? ` · ${formatCallDateTime(rx.capture_time)}`
+                                  : ''
+                              }`,
+                            })
+                          }
+                          className="group relative flex h-56 w-full items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-100 hover:border-blue-400"
+                          title="Click to zoom prescription image"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={rx.image_url}
+                            alt={`${rxLabel} preview`}
+                            className="h-full w-full object-contain transition-transform group-hover:scale-[1.02]"
+                          />
+                          <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-md bg-slate-900/75 px-2 py-0.5 text-[11px] font-medium text-white">
+                            <ZoomIn className="h-3 w-3 text-blue-300" />
+                            Zoom
+                          </span>
+                        </button>
+
+                        <div className="flex flex-col justify-start">
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                            Tagged Medicines ({items.length})
+                          </p>
+                          {items.length > 0 ? (
+                            <div className="mt-2 flex flex-wrap gap-1.5">
+                              {items.map((med, medIdx) => (
+                                <span
+                                  key={`rx-${index}-med-${med.product_id ?? medIdx}`}
+                                  className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800"
+                                >
+                                  <span>{med.medicine_name}</span>
+                                  {med.quantity !== undefined && med.quantity > 1 && (
+                                    <span className="text-emerald-600">×{med.quantity}</span>
+                                  )}
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="mt-2 text-xs text-slate-400">
+                              No tagged medicines recorded for this photo.
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       <ImageZoomModal
         isOpen={zoomRx !== null}

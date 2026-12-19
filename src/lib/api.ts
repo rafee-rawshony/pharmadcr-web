@@ -582,6 +582,58 @@ function normalizeMpoCalls(payload: unknown): MpoCallEntry[] {
 
     const rawRx = pickField(row, ['prescription_photo_url', 'rx_photo_url']);
     const rawGiftImg = pickField(row, ['gift_image_url']);
+    const fallbackRxUrl = resolveMediaUrl(rawRx ? String(rawRx) : null);
+
+    const rawPrescriptions = Array.isArray(row.prescriptions) ? row.prescriptions : [];
+    const prescriptions: NonNullable<MpoCallEntry['prescriptions']> = [];
+
+    for (const rx of rawPrescriptions) {
+      if (!rx || typeof rx !== 'object') continue;
+      const rxObj = rx as Record<string, unknown>;
+      const rxUrl = resolveMediaUrl(
+        cleanNullableString(pickField(rxObj, ['image_url', 'photo_url'])),
+      );
+      if (!rxUrl) continue;
+
+      const rawItems = Array.isArray(rxObj.items) ? rxObj.items : [];
+      const items = rawItems
+        .map((med) => {
+          if (!med || typeof med !== 'object') return null;
+          const mObj = med as Record<string, unknown>;
+          const medName = cleanString(pickField(mObj, ['medicine_name', 'brand_name', 'name']));
+          const productId = toNullableNumber(pickField(mObj, ['product_id', 'id']));
+          if (!medName && productId === null) return null;
+          const qty = toNullableNumber(pickField(mObj, ['quantity', 'qty']));
+          return {
+            product_id: productId ?? undefined,
+            medicine_name: medName || `Product #${productId}`,
+            quantity: qty ?? undefined,
+          };
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null);
+
+      const rawRxId = pickField(rxObj, ['prescription_id', 'id']);
+      const prescriptionId =
+        typeof rawRxId === 'number' || typeof rawRxId === 'string'
+          ? rawRxId
+          : undefined;
+
+      prescriptions.push({
+        prescription_id: prescriptionId,
+        image_url: rxUrl,
+        capture_time: cleanNullableString(pickField(rxObj, ['capture_time'])) ?? undefined,
+        items,
+      });
+    }
+
+    if (prescriptions.length === 0 && fallbackRxUrl) {
+      prescriptions.push({
+        image_url: fallbackRxUrl,
+        items: [],
+      });
+    }
+
+    const rxCount = toNullableNumber(row.rx_count) ?? prescriptions.length;
 
     return {
       visit_id: cleanString(pickField(row, ['visit_id', 'id'])) || `visit-${idx + 1}`,
@@ -610,7 +662,9 @@ function normalizeMpoCalls(payload: unknown): MpoCallEntry[] {
       distance_meters: toNullableNumber(pickField(row, ['distance_meters'])),
       target_brands: parseTargetBrandsList(row.target_brands),
       promotional_items,
-      prescription_photo_url: resolveMediaUrl(rawRx ? String(rawRx) : null),
+      prescription_photo_url: fallbackRxUrl || prescriptions[0]?.image_url || null,
+      prescriptions,
+      rx_count: rxCount,
       gift_image_url: resolveMediaUrl(rawGiftImg ? String(rawGiftImg) : null),
       remarks: cleanNullableString(pickField(row, ['remarks'])),
     };
