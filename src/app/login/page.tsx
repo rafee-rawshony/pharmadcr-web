@@ -4,10 +4,12 @@ import React, { useState } from 'react';
 import Image from 'next/image';
 import {
   AlertCircle,
+  Download,
+  ExternalLink,
   Eye,
   EyeOff,
   Lock,
-  ShieldCheck,
+  Smartphone,
   User,
 } from 'lucide-react';
 import { ApiError } from '@/lib/api';
@@ -90,17 +92,11 @@ export default function LoginPage() {
 
         {/* Login Card */}
         <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
-          <div className="mb-5 flex items-center justify-between border-b border-slate-200 pb-4">
-            <div>
-              <h2 className="text-base font-semibold text-slate-900">Sign in</h2>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Authorized Admin &amp; Manager accounts only
-              </p>
-            </div>
-            <span className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-[11px] font-semibold text-blue-700">
-              <ShieldCheck className="h-3.5 w-3.5 text-blue-600" />
-              WEB
-            </span>
+          <div className="mb-5 border-b border-slate-200 pb-4">
+            <h2 className="text-base font-semibold text-slate-900">Sign in</h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Authorized Admin &amp; Manager accounts only
+            </p>
           </div>
 
           {errorMessage && (
@@ -191,9 +187,32 @@ export default function LoginPage() {
           </form>
         </div>
 
-        <p className="mt-5 text-center text-xs text-slate-500">
-          Field MPO accounts must sign in using the PharmaDCR Android application.
-        </p>
+        {/* Android App Download Section */}
+        <div className="mt-4 rounded-xl border border-slate-200 bg-white px-5 py-4 text-center shadow-sm">
+          <p className="inline-flex items-center justify-center gap-1.5 text-xs font-medium text-slate-600">
+            <Smartphone className="h-3.5 w-3.5 text-slate-500" />
+            <span>Field MPO? Use the PharmaDCR Android App</span>
+          </p>
+          <div className="mt-3 flex flex-col items-center gap-2">
+            <a
+              href="https://github.com/rafee-rawshony/pharmadcr-app/releases/download/v1.0.0/PharmaDCR-v1.0.apk"
+              download
+              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50/70 px-4 text-xs font-semibold text-blue-700 transition-colors hover:border-blue-300 hover:bg-blue-100/80 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+            >
+              <Download className="h-4 w-4 text-blue-600" />
+              <span>Download Android App (APK)</span>
+            </a>
+            <a
+              href="https://github.com/rafee-rawshony/pharmadcr-app/releases/tag/v1.0.0"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 transition-colors hover:text-blue-600 hover:underline"
+            >
+              <span>Release v1.0.0</span>
+              <ExternalLink className="h-3 w-3" />
+            </a>
+          </div>
+        </div>
       </div>
     </div>
   );
