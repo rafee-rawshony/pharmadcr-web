@@ -1425,11 +1425,18 @@ function normalizeLogsResponse(payload: unknown): ActivityLogsResponse {
     const row = (item && typeof item === 'object'
       ? item
       : {}) as Record<string, unknown>;
+    const logId = (row.log_id ?? row.id ?? idx + 1) as number | string;
+    const createdAt = String(row.created_at ?? row.timestamp ?? '');
     return {
-      id: (row.log_id ?? row.id ?? idx + 1) as number | string,
-      timestamp: String(row.created_at ?? row.timestamp ?? ''),
+      id: logId,
+      log_id: logId,
+      actor_id: toNullableNumber(row.actor_id),
+      timestamp: createdAt,
+      created_at: createdAt,
       source_platform: String(row.source_platform ?? row.platform ?? 'WEB').toUpperCase(),
       action_type: String(row.action_type ?? row.action ?? 'SYSTEM_EVENT').toUpperCase(),
+      entity_type: row.entity_type ? String(row.entity_type) : null,
+      entity_id: (row.entity_id ?? null) as number | string | null,
       actor_name: String(row.actor_name ?? row.full_name ?? row.user_name ?? 'System'),
       actor_code: row.actor_code
         ? String(row.actor_code)
@@ -1633,5 +1640,9 @@ export const logsApi = {
       cache: 'no-store',
     });
     return normalizeLogsResponse(response);
+  },
+
+  async getLogs(params: ActivityLogsQuery = {}): Promise<ActivityLogsResponse> {
+    return this.list(params);
   },
 };

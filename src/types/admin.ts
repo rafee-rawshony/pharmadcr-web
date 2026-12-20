@@ -132,9 +132,14 @@ export type LogPlatformFilter = 'ALL' | 'APP' | 'WEB';
 
 export interface ActivityLogEntry {
   id: number | string;
+  log_id: number | string;
+  actor_id?: number | null;
   timestamp: string;
+  created_at: string;
   source_platform: 'APP' | 'WEB' | string;
   action_type: string;
+  entity_type?: string | null;
+  entity_id?: number | string | null;
   actor_name: string;
   actor_code?: string | null;
   actor_role?: string | null;
@@ -143,7 +148,7 @@ export interface ActivityLogEntry {
 }
 
 export interface ActivityLogsQuery {
-  source_platform?: string;
+  source_platform?: LogPlatformFilter | string;
   action_type?: string;
   mpo_id?: number | string;
   territory_id?: number | string;

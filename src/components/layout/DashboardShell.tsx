@@ -7,6 +7,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   BarChart3,
   ChevronDown,
+  ClipboardList,
   LayoutDashboard,
   LogOut,
   MapPin,
@@ -49,7 +50,7 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
   { label: 'Territories', href: '/dashboard/territories', icon: MapPin, adminOnly: true },
   { label: 'Users & Roles', href: '/dashboard/users', icon: Users, adminOnly: true },
   { label: 'Products & Stock', href: '/dashboard/inventory', icon: Package, adminOnly: true },
-  // Intentionally hidden from sidebar navigation; /dashboard/logs route remains intact
+  { label: 'Activity Logs', href: '/dashboard/logs', icon: ClipboardList, adminOnly: true },
 ];
 
 interface DashboardShellProps {

@@ -403,6 +403,13 @@ export interface BrandCallDetailsResponse {
   items: BrandCallDetailItem[];
 }
 
+export type {
+  ActivityLogEntry as ActivityLogItem,
+  ActivityLogsQuery,
+  ActivityLogsResponse,
+  LogPlatformFilter,
+} from '@/types/admin';
+
 export interface ReportFilterMpoOption {
   mpo_id: number;
   full_name: string;
