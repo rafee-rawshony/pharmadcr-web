@@ -626,7 +626,7 @@ export default function ReportsPage() {
 
         {/* KPI Strips per Tab */}
         {activeTab === 'MPO_SUMMARY' && (
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 Total MPOs
@@ -653,12 +653,24 @@ export default function ReportsPage() {
             </div>
             <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                Qualified vs. Non-Qualified Calls
+                Qualified Calls
               </p>
-              <p className="mt-1 text-lg font-bold text-slate-900 tabular-nums">
-                <span className="text-blue-700">{mpoSummaryTotals.qualified_calls}</span>
-                <span className="mx-1.5 text-slate-400">/</span>
-                <span className="text-slate-600">{mpoSummaryTotals.non_qualified_calls}</span>
+              <p className="mt-1 text-xl font-bold text-blue-700 tabular-nums">
+                {mpoSummaryTotals.qualified_calls}
+              </p>
+              <p className="mt-0.5 text-[11px] font-medium text-slate-500 tabular-nums">
+                Rx: {mpoSummaryTotals.qualified_rx}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                Non-Qualified Calls
+              </p>
+              <p className="mt-1 text-xl font-bold text-slate-700 tabular-nums">
+                {mpoSummaryTotals.non_qualified_calls}
+              </p>
+              <p className="mt-0.5 text-[11px] font-medium text-slate-500 tabular-nums">
+                Rx: {mpoSummaryTotals.non_qualified_rx}
               </p>
             </div>
           </div>
@@ -743,7 +755,7 @@ export default function ReportsPage() {
         )}
 
         {activeTab === 'BRAND_DETAILS' && (
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 Total Calls
@@ -770,12 +782,18 @@ export default function ReportsPage() {
             </div>
             <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                Qualified / Non-Qualified
+                Qualified Calls
               </p>
-              <p className="mt-1 text-lg font-bold text-slate-900 tabular-nums">
-                <span className="text-blue-700">{brandDetailSummary.qualified_calls}</span>
-                <span className="mx-1.5 text-slate-400">/</span>
-                <span className="text-slate-600">{brandDetailSummary.non_qualified_calls}</span>
+              <p className="mt-1 text-xl font-bold text-blue-700 tabular-nums">
+                {brandDetailSummary.qualified_calls}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                Non-Qualified Calls
+              </p>
+              <p className="mt-1 text-xl font-bold text-slate-700 tabular-nums">
+                {brandDetailSummary.non_qualified_calls}
               </p>
             </div>
           </div>
@@ -1061,7 +1079,8 @@ export default function ReportsPage() {
                     <th className="px-4 py-3 text-right">Total Calls</th>
                     <th className="px-4 py-3 text-right">Unique Doctors</th>
                     <th className="px-4 py-3 text-right">Total Rx</th>
-                    <th className="px-4 py-3 text-right">Qualified / Non-Qual (Calls)</th>
+                    <th className="px-4 py-3 text-right">Qualified</th>
+                    <th className="px-4 py-3 text-right">Non-Qualified</th>
                     <th className="px-4 py-3 text-right">Action</th>
                   </tr>
                 </thead>
@@ -1091,10 +1110,11 @@ export default function ReportsPage() {
                       <td className="px-4 py-3.5 text-right font-semibold text-blue-700 tabular-nums">
                         {row.total_rx}
                       </td>
-                      <td className="px-4 py-3.5 text-right text-xs font-medium tabular-nums">
-                        <span className="text-blue-700">{row.qualified_calls}</span>
-                        <span className="mx-1 text-slate-400">/</span>
-                        <span className="text-slate-600">{row.non_qualified_calls}</span>
+                      <td className="px-4 py-3.5 text-right font-semibold text-blue-700 tabular-nums">
+                        {row.qualified_calls}
+                      </td>
+                      <td className="px-4 py-3.5 text-right font-medium text-slate-600 tabular-nums">
+                        {row.non_qualified_calls}
                       </td>
                       <td className="px-4 py-3.5 text-right">
                         <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600">
