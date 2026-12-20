@@ -84,11 +84,82 @@ export interface PendingApprovalItem {
 
 export type PendingDoctor = PendingApprovalItem;
 
+export type ApprovalStatusFilter = 'PENDING' | 'APPROVED' | 'REJECTED' | 'ALL';
+export type ApprovalTypeFilter = 'ALL' | 'NEW_DOCTOR' | 'ADD_CHAMBER';
+
+export interface ApprovalCounts {
+  pending: number;
+  approved: number;
+  rejected: number;
+}
+
+export interface ApprovalHistoryItem {
+  key: string;
+  request_type: 'NEW_DOCTOR' | 'ADD_CHAMBER';
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  doctor_id: number;
+  chamber_id?: number | null;
+  full_name: string;
+  degree: string;
+  specialty: string;
+  phone_number: string;
+  bmdc_reg_no?: string | null;
+  chamber_name?: string | null;
+  chamber_address: string;
+  territory_name?: string | null;
+  nameplate_image_url?: string | null;
+  visiting_card_photo_url?: string | null;
+  submitted_by_name?: string | null;
+  created_at?: string | null;
+  reviewed_at?: string | null;
+  reviewed_by_name?: string | null;
+  decision_note?: string | null;
+  // Extended inspection fields for Pending & detail views
+  dob_day_month?: string | null;
+  marriage_day_month?: string | null;
+  gender?: string | null;
+  religion?: string | null;
+  morning_institute?: string | null;
+  is_qualified: number;
+  specialize_degrees: string[];
+  designation?: string | null;
+  doctor_class?: string | null;
+  category: string;
+  chamber_type?: string | null;
+  chamber_phone?: string | null;
+  work_location?: string | null;
+  visiting_shift?: string | null;
+  visiting_days?: string | null;
+  patients_per_day?: number | null;
+  chamber_category?: string | null;
+  target_brands: TargetBrandItem[];
+  notes?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  gps_location_name?: string | null;
+  gps_accuracy?: number | null;
+  gps_timestamp?: string | null;
+}
+
+export interface ApprovalsHistoryResponse {
+  counts: ApprovalCounts;
+  items: ApprovalHistoryItem[];
+}
+
+export interface ApprovalsQueryParams {
+  status?: ApprovalStatusFilter;
+  type?: ApprovalTypeFilter;
+  from_date?: string;
+  to_date?: string;
+  search?: string;
+}
+
 export interface VerifyDoctorPayload {
   doctor_id?: number;
   chamber_id?: number;
   entity_type?: 'DOCTOR' | 'CHAMBER';
   action: 'APPROVED' | 'REJECTED';
+  approval_note?: string;
   comment?: string;
   rejection_reason?: string;
   rejection_comment?: string;

@@ -11,6 +11,10 @@ import {
   UserRole,
 } from '@/types/auth';
 import {
+  ApprovalCounts,
+  ApprovalHistoryItem,
+  ApprovalsHistoryResponse,
+  ApprovalsQueryParams,
   DashboardSummary,
   ManagerDashboardData,
   MpoCallEntry,
@@ -559,6 +563,100 @@ function normalizePendingDoctors(payload: unknown): PendingDoctor[] {
   return [...doctorItems, ...chamberItems];
 }
 
+function normalizeApprovalsHistory(payload: unknown): ApprovalsHistoryResponse {
+  const source =
+    payload && typeof payload === 'object'
+      ? (payload as Record<string, unknown>)
+      : {};
+  const rawCounts =
+    source.counts && typeof source.counts === 'object'
+      ? (source.counts as Record<string, unknown>)
+      : {};
+
+  const counts: ApprovalCounts = {
+    pending: toNumber(rawCounts.pending, 0),
+    approved: toNumber(rawCounts.approved, 0),
+    rejected: toNumber(rawCounts.rejected, 0),
+  };
+
+  const rawItems = Array.isArray(source.items) ? source.items : [];
+  const items: ApprovalHistoryItem[] = rawItems.map((entry, idx) => {
+    const row = (entry && typeof entry === 'object'
+      ? entry
+      : {}) as Record<string, unknown>;
+    const rawReqType = cleanString(pickField(row, ['request_type'])).toUpperCase();
+    const requestType: 'NEW_DOCTOR' | 'ADD_CHAMBER' =
+      rawReqType === 'ADD_CHAMBER' || rawReqType === 'CHAMBER'
+        ? 'ADD_CHAMBER'
+        : 'NEW_DOCTOR';
+    const rawStatus = cleanString(pickField(row, ['status'])).toUpperCase();
+    const status: 'PENDING' | 'APPROVED' | 'REJECTED' =
+      rawStatus === 'APPROVED' || rawStatus === 'ACTIVE'
+        ? 'APPROVED'
+        : rawStatus === 'REJECTED'
+          ? 'REJECTED'
+          : 'PENDING';
+
+    const mapped = mapPendingApprovalRow(
+      row,
+      requestType === 'ADD_CHAMBER' ? 'CHAMBER' : 'DOCTOR',
+      idx,
+    );
+    const bmdcRaw = cleanNullableString(
+      pickField(row, ['bmdc_reg_no', 'bmdc_code', 'bmdc_no', 'bmdc']),
+    );
+
+    return {
+      key: `${requestType.toLowerCase()}-${mapped.chamber_id ?? mapped.doctor_id}-${idx}`,
+      request_type: requestType,
+      status,
+      doctor_id: mapped.doctor_id,
+      chamber_id: mapped.chamber_id ?? null,
+      full_name: mapped.doctor_name,
+      degree: mapped.degree,
+      specialty: mapped.specialty,
+      phone_number: mapped.phone_number,
+      bmdc_reg_no: bmdcRaw,
+      chamber_name: mapped.chamber_name ?? null,
+      chamber_address: mapped.chamber_address,
+      territory_name: mapped.territory_name ?? null,
+      nameplate_image_url: mapped.nameplate_photo_url ?? null,
+      visiting_card_photo_url: mapped.visiting_card_photo_url ?? null,
+      submitted_by_name: mapped.submitted_by_mpo ?? null,
+      created_at: mapped.created_at ?? null,
+      reviewed_at: cleanNullableString(pickField(row, ['reviewed_at'])),
+      reviewed_by_name: cleanNullableString(pickField(row, ['reviewed_by_name'])),
+      decision_note: cleanNullableString(pickField(row, ['decision_note'])),
+      dob_day_month: mapped.dob_day_month,
+      marriage_day_month: mapped.marriage_day_month,
+      gender: mapped.gender,
+      religion: mapped.religion,
+      morning_institute: mapped.morning_institute,
+      is_qualified: mapped.is_qualified,
+      specialize_degrees: mapped.specialize_degrees,
+      designation: mapped.designation,
+      doctor_class: mapped.doctor_class,
+      category: mapped.category,
+      chamber_type: mapped.chamber_type,
+      chamber_phone: mapped.chamber_phone,
+      work_location: mapped.work_location,
+      visiting_shift: mapped.visiting_shift,
+      visiting_days: mapped.visiting_days,
+      patients_per_day: mapped.patients_per_day,
+      chamber_category: mapped.chamber_category,
+      target_brands: mapped.target_brands,
+      notes: mapped.notes,
+      latitude: mapped.latitude,
+      longitude: mapped.longitude,
+      gps_location_name: mapped.gps_location_name,
+      gps_accuracy: mapped.gps_accuracy,
+      gps_timestamp: mapped.gps_timestamp,
+    };
+  });
+
+  return { counts, items };
+}
+
 function normalizeMpoCalls(payload: unknown): MpoCallEntry[] {
   const rows = unwrapArray(payload, ['visits', 'calls', 'items']);
   return rows.map((item, idx) => {
@@ -743,6 +841,24 @@ export const doctorsApi = {
       cache: 'no-store',
     });
     return normalizePendingDoctors(response);
+  },
+
+  async getApprovals(
+    params: ApprovalsQueryParams = {},
+  ): Promise<ApprovalsHistoryResponse> {
+    const qs = buildQueryString({
+      status: params.status || 'PENDING',
+      type: params.type || 'ALL',
+      from_date: params.from_date || undefined,
+      to_date: params.to_date || undefined,
+      search: params.search?.trim() || undefined,
+    });
+    const response = await apiRequest<unknown>(`/api/v1/doctors/approvals${qs}`, {
+      method: 'GET',
+      requiresAuth: true,
+      cache: 'no-store',
+    });
+    return normalizeApprovalsHistory(response);
   },
 
   async verifyDoctor(payload: VerifyDoctorPayload): Promise<void> {
