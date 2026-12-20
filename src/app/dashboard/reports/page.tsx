@@ -696,22 +696,24 @@ export default function ReportsPage() {
             </div>
             <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                Qualified (Calls / Rx)
+                Qualified Doctor Calls
               </p>
-              <p className="mt-1 text-lg font-bold text-slate-900 tabular-nums">
-                <span className="text-blue-700">{mpoDetailSummary.qualified_calls}</span>
-                <span className="mx-1.5 text-slate-400">/</span>
-                <span className="text-emerald-700">{mpoDetailSummary.qualified_rx}</span>
+              <p className="mt-1 text-xl font-bold text-blue-700 tabular-nums">
+                {mpoDetailSummary.qualified_calls}
+              </p>
+              <p className="mt-0.5 text-[11px] font-medium text-slate-500 tabular-nums">
+                Rx: {mpoDetailSummary.qualified_rx}
               </p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                Non-Qualified (Calls / Rx)
+                Non-Qualified Doctor Calls
               </p>
-              <p className="mt-1 text-lg font-bold text-slate-900 tabular-nums">
-                <span>{mpoDetailSummary.non_qualified_calls}</span>
-                <span className="mx-1.5 text-slate-400">/</span>
-                <span className="text-slate-600">{mpoDetailSummary.non_qualified_rx}</span>
+              <p className="mt-1 text-xl font-bold text-slate-700 tabular-nums">
+                {mpoDetailSummary.non_qualified_calls}
+              </p>
+              <p className="mt-0.5 text-[11px] font-medium text-slate-500 tabular-nums">
+                Rx: {mpoDetailSummary.non_qualified_rx}
               </p>
             </div>
           </div>
