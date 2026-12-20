@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
+  BarChart3,
   ChevronDown,
   LayoutDashboard,
   LogOut,
@@ -40,6 +41,7 @@ const COMMON_NAV_ITEMS: NavItem[] = [
     showPendingBadge: true,
   },
   { label: 'MPO Calls', href: '/dashboard/calls', icon: PhoneCall },
+  { label: 'Reports', href: '/dashboard/reports', icon: BarChart3 },
 ];
 
 // Restricted links only shown to ADMIN users

@@ -213,10 +213,205 @@ export interface MpoCallEntry {
   remarks?: string | null;
 }
 
+export type MpoCall = MpoCallEntry;
+
 export interface MpoCallsQueryParams {
   today_only?: boolean;
   shift?: 'MORNING' | 'EVENING' | '';
+  mpo_id?: number;
   from_date?: string;
   to_date?: string;
   limit?: number;
+}
+
+export type QualifiedFilter = 'ALL' | 'QUALIFIED' | 'NON_QUALIFIED';
+
+export interface RxCallBrandTag {
+  product_id?: number | null;
+  brand_name: string;
+  count: number;
+}
+
+export interface RxCallReportItem {
+  visit_id: string;
+  visit_date: string;
+  mpo_id: number;
+  mpo_name: string;
+  employee_code: string;
+  territory_name?: string | null;
+  doctor_id: number;
+  doctor_name: string;
+  degree?: string | null;
+  specialty?: string | null;
+  is_qualified: boolean;
+  chamber_name?: string | null;
+  rx_count: number;
+  brands_tagged: RxCallBrandTag[];
+  prescriptions: CallPrescriptionEntry[];
+}
+
+export interface RxCallsReportSummary {
+  total_rx_calls: number;
+  total_rx_photos: number;
+  unique_doctors: number;
+  unique_brands: number;
+}
+
+export interface RxCallsReportResponse {
+  summary: RxCallsReportSummary;
+  items: RxCallReportItem[];
+}
+
+export interface RxCallsQueryParams {
+  from_date?: string;
+  to_date?: string;
+  mpo_id?: number;
+  doctor_id?: number;
+  search?: string;
+}
+
+export interface MpoCallSummaryItem {
+  mpo_id: number;
+  employee_code: string;
+  mpo_name: string;
+  territory_code: string;
+  territory_name?: string | null;
+  total_calls: number;
+  total_rx: number;
+  qualified_calls: number;
+  non_qualified_calls: number;
+  qualified_rx: number;
+  non_qualified_rx: number;
+}
+
+export interface MpoCallSummaryTotals {
+  total_mpos: number;
+  total_calls: number;
+  total_rx: number;
+  qualified_calls: number;
+  non_qualified_calls: number;
+  qualified_rx: number;
+  non_qualified_rx: number;
+}
+
+export interface MpoCallSummaryResponse {
+  totals: MpoCallSummaryTotals;
+  items: MpoCallSummaryItem[];
+}
+
+export interface MpoCallDetailItem {
+  visit_id: string;
+  visit_date: string;
+  check_in_time?: string | null;
+  visit_shift?: string | null;
+  mpo_id: number;
+  mpo_name: string;
+  employee_code: string;
+  territory_code: string;
+  territory_name?: string | null;
+  doctor_id: number;
+  doctor_name: string;
+  degree?: string | null;
+  specialty?: string | null;
+  designation?: string | null;
+  is_qualified: boolean;
+  chamber_name?: string | null;
+  chamber_address?: string | null;
+  location_text?: string | null;
+  check_in_lat?: number | null;
+  check_in_lng?: number | null;
+  distance_meters?: number | null;
+  work_with: string[];
+  rx_count: number;
+  prescriptions: CallPrescriptionEntry[];
+}
+
+export interface MpoCallDetailsSummary {
+  total_calls: number;
+  total_rx: number;
+  unique_doctors: number;
+  qualified_calls: number;
+  non_qualified_calls: number;
+  qualified_rx: number;
+  non_qualified_rx: number;
+}
+
+export interface MpoCallDetailsResponse {
+  summary: MpoCallDetailsSummary;
+  items: MpoCallDetailItem[];
+}
+
+export interface BrandCallSummaryItem {
+  product_id: number;
+  sap_material_code: string;
+  brand_name: string;
+  strength_dosage: string;
+  generic_name: string;
+  total_calls: number;
+  unique_doctors: number;
+  total_rx: number;
+  qualified_calls: number;
+  non_qualified_calls: number;
+  qualified_rx: number;
+  non_qualified_rx: number;
+}
+
+export interface BrandCallSummaryTotals {
+  total_brands_active: number;
+  total_calls: number;
+  total_rx: number;
+  unique_doctors: number;
+}
+
+export interface BrandCallSummaryResponse {
+  totals: BrandCallSummaryTotals;
+  items: BrandCallSummaryItem[];
+}
+
+export interface BrandCallDetailItem {
+  visit_date: string;
+  call_time?: string | null;
+  visit_id: string;
+  product_id: number;
+  brand_name: string;
+  doctor_id: number;
+  doctor_name: string;
+  degree?: string | null;
+  specialty?: string | null;
+  designation?: string | null;
+  is_qualified: boolean;
+  chamber_name?: string | null;
+  chamber_address?: string | null;
+  mpo_id: number;
+  mpo_name: string;
+  territory_name?: string | null;
+  source: 'DETAILED_IN_CALL' | 'TAGGED_IN_RX' | 'BOTH';
+  rx_count: number;
+  prescriptions: CallPrescriptionEntry[];
+}
+
+export interface BrandCallDetailsSummary {
+  total_calls: number;
+  unique_doctors: number;
+  total_rx: number;
+  qualified_calls: number;
+  non_qualified_calls: number;
+}
+
+export interface BrandCallDetailsResponse {
+  summary: BrandCallDetailsSummary;
+  items: BrandCallDetailItem[];
+}
+
+export interface ReportFilterMpoOption {
+  mpo_id: number;
+  full_name: string;
+  sap_employee_code: string;
+  territory_name?: string | null;
+}
+
+export interface ReportFilterProductOption {
+  product_id: number;
+  brand_name: string;
+  strength_dosage?: string | null;
 }

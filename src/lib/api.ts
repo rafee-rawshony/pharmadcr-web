@@ -15,14 +15,29 @@ import {
   ApprovalHistoryItem,
   ApprovalsHistoryResponse,
   ApprovalsQueryParams,
+  BrandCallDetailItem,
+  BrandCallDetailsResponse,
+  BrandCallSummaryItem,
+  BrandCallSummaryResponse,
+  CallPrescriptionEntry,
   DashboardSummary,
   ManagerDashboardData,
+  MpoCallDetailItem,
+  MpoCallDetailsResponse,
   MpoCallEntry,
   MpoCallsQueryParams,
+  MpoCallSummaryItem,
+  MpoCallSummaryResponse,
   PendingApprovalItem,
   PendingDoctor,
   PendingDoctorRequest,
   PromotionalCallItem,
+  QualifiedFilter,
+  ReportFilterMpoOption,
+  ReportFilterProductOption,
+  RxCallReportItem,
+  RxCallsQueryParams,
+  RxCallsReportResponse,
   TargetBrandItem,
   VerifyDoctorPayload,
 } from '@/types/dashboard';
@@ -657,6 +672,62 @@ function normalizeApprovalsHistory(payload: unknown): ApprovalsHistoryResponse {
   return { counts, items };
 }
 
+function normalizePrescriptionEntries(
+  rawPrescriptions: unknown,
+  fallbackUrl: string | null = null,
+): CallPrescriptionEntry[] {
+  const list = Array.isArray(rawPrescriptions) ? rawPrescriptions : [];
+  const prescriptions: CallPrescriptionEntry[] = [];
+
+  for (const rx of list) {
+    if (!rx || typeof rx !== 'object') continue;
+    const rxObj = rx as Record<string, unknown>;
+    const rxUrl = resolveMediaUrl(
+      cleanNullableString(pickField(rxObj, ['image_url', 'photo_url'])),
+    );
+    if (!rxUrl) continue;
+
+    const rawItems = Array.isArray(rxObj.items) ? rxObj.items : [];
+    const items = rawItems
+      .map((med) => {
+        if (!med || typeof med !== 'object') return null;
+        const mObj = med as Record<string, unknown>;
+        const medName = cleanString(pickField(mObj, ['medicine_name', 'brand_name', 'name']));
+        const productId = toNullableNumber(pickField(mObj, ['product_id', 'id']));
+        if (!medName && productId === null) return null;
+        const qty = toNullableNumber(pickField(mObj, ['quantity', 'qty']));
+        return {
+          product_id: productId ?? undefined,
+          medicine_name: medName || `Product #${productId}`,
+          quantity: qty ?? undefined,
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null);
+
+    const rawRxId = pickField(rxObj, ['prescription_id', 'id']);
+    const prescriptionId =
+      typeof rawRxId === 'number' || typeof rawRxId === 'string'
+        ? rawRxId
+        : undefined;
+
+    prescriptions.push({
+      prescription_id: prescriptionId,
+      image_url: rxUrl,
+      capture_time: cleanNullableString(pickField(rxObj, ['capture_time'])) ?? undefined,
+      items,
+    });
+  }
+
+  if (prescriptions.length === 0 && fallbackUrl) {
+    prescriptions.push({
+      image_url: fallbackUrl,
+      items: [],
+    });
+  }
+
+  return prescriptions;
+}
+
 function normalizeMpoCalls(payload: unknown): MpoCallEntry[] {
   const rows = unwrapArray(payload, ['visits', 'calls', 'items']);
   return rows.map((item, idx) => {
@@ -681,56 +752,7 @@ function normalizeMpoCalls(payload: unknown): MpoCallEntry[] {
     const rawRx = pickField(row, ['prescription_photo_url', 'rx_photo_url']);
     const rawGiftImg = pickField(row, ['gift_image_url']);
     const fallbackRxUrl = resolveMediaUrl(rawRx ? String(rawRx) : null);
-
-    const rawPrescriptions = Array.isArray(row.prescriptions) ? row.prescriptions : [];
-    const prescriptions: NonNullable<MpoCallEntry['prescriptions']> = [];
-
-    for (const rx of rawPrescriptions) {
-      if (!rx || typeof rx !== 'object') continue;
-      const rxObj = rx as Record<string, unknown>;
-      const rxUrl = resolveMediaUrl(
-        cleanNullableString(pickField(rxObj, ['image_url', 'photo_url'])),
-      );
-      if (!rxUrl) continue;
-
-      const rawItems = Array.isArray(rxObj.items) ? rxObj.items : [];
-      const items = rawItems
-        .map((med) => {
-          if (!med || typeof med !== 'object') return null;
-          const mObj = med as Record<string, unknown>;
-          const medName = cleanString(pickField(mObj, ['medicine_name', 'brand_name', 'name']));
-          const productId = toNullableNumber(pickField(mObj, ['product_id', 'id']));
-          if (!medName && productId === null) return null;
-          const qty = toNullableNumber(pickField(mObj, ['quantity', 'qty']));
-          return {
-            product_id: productId ?? undefined,
-            medicine_name: medName || `Product #${productId}`,
-            quantity: qty ?? undefined,
-          };
-        })
-        .filter((x): x is NonNullable<typeof x> => x !== null);
-
-      const rawRxId = pickField(rxObj, ['prescription_id', 'id']);
-      const prescriptionId =
-        typeof rawRxId === 'number' || typeof rawRxId === 'string'
-          ? rawRxId
-          : undefined;
-
-      prescriptions.push({
-        prescription_id: prescriptionId,
-        image_url: rxUrl,
-        capture_time: cleanNullableString(pickField(rxObj, ['capture_time'])) ?? undefined,
-        items,
-      });
-    }
-
-    if (prescriptions.length === 0 && fallbackRxUrl) {
-      prescriptions.push({
-        image_url: fallbackRxUrl,
-        items: [],
-      });
-    }
-
+    const prescriptions = normalizePrescriptionEntries(row.prescriptions, fallbackRxUrl);
     const rxCount = toNullableNumber(row.rx_count) ?? prescriptions.length;
 
     const rawWorkWith = pickField(row, ['work_with', 'work_with_json']);
@@ -888,6 +910,7 @@ export const callsApi = {
     const qs = buildQueryString({
       today_only: params.today_only ? 'true' : undefined,
       shift: params.shift || undefined,
+      mpo_id: params.mpo_id,
       from_date: params.from_date || undefined,
       to_date: params.to_date || undefined,
       limit: params.limit,
@@ -898,6 +921,349 @@ export const callsApi = {
       cache: 'no-store',
     });
     return normalizeMpoCalls(response);
+  },
+};
+
+export const reportsApi = {
+  async getFilterMpos(): Promise<ReportFilterMpoOption[]> {
+    const response = await apiRequest<unknown>('/api/v1/manager/mpos', {
+      method: 'GET',
+      requiresAuth: true,
+      cache: 'no-store',
+    });
+    const rows = unwrapArray(response, ['mpos', 'items']);
+    return rows.map((entry, idx) => {
+      const row = (entry && typeof entry === 'object' ? entry : {}) as Record<string, unknown>;
+      return {
+        mpo_id: toNumber(pickField(row, ['mpo_id', 'MPO_ID']), idx + 1),
+        full_name: cleanString(pickField(row, ['full_name', 'FULL_NAME'])) || 'MPO',
+        sap_employee_code:
+          cleanString(pickField(row, ['username', 'USERNAME', 'sap_employee_code', 'SAP_EMPLOYEE_CODE'])) ||
+          '',
+        territory_name: cleanNullableString(pickField(row, ['territory_name', 'TERRITORY_NAME'])),
+      };
+    });
+  },
+
+  async getFilterProducts(): Promise<ReportFilterProductOption[]> {
+    const response = await apiRequest<unknown>('/api/v1/master/reference', {
+      method: 'GET',
+      requiresAuth: true,
+      cache: 'no-store',
+    });
+    const dataObj = unwrapDataObject(response);
+    const rows = Array.isArray(dataObj.products) ? dataObj.products : [];
+    return rows.map((entry, idx) => {
+      const row = (entry && typeof entry === 'object' ? entry : {}) as Record<string, unknown>;
+      return {
+        product_id: toNumber(pickField(row, ['product_id', 'PRODUCT_ID']), idx + 1),
+        brand_name: cleanString(pickField(row, ['brand_name', 'BRAND_NAME'])) || 'Brand',
+        strength_dosage: cleanNullableString(
+          pickField(row, ['strength_dosage', 'STRENGTH_DOSAGE']),
+        ),
+      };
+    });
+  },
+
+  async getRxCalls(params: RxCallsQueryParams = {}): Promise<RxCallsReportResponse> {
+    const qs = buildQueryString({
+      from_date: params.from_date || undefined,
+      to_date: params.to_date || undefined,
+      mpo_id: params.mpo_id,
+      doctor_id: params.doctor_id,
+      search: params.search?.trim() || undefined,
+    });
+    const response = await apiRequest<unknown>(`/api/v1/reports/rx-calls${qs}`, {
+      method: 'GET',
+      requiresAuth: true,
+      cache: 'no-store',
+    });
+    const source = (response && typeof response === 'object' ? response : {}) as Record<string, unknown>;
+    const rawSummary = (source.summary && typeof source.summary === 'object' ? source.summary : {}) as Record<string, unknown>;
+    const rawItems = Array.isArray(source.items) ? source.items : [];
+
+    const items: RxCallReportItem[] = rawItems.map((entry, idx) => {
+      const row = (entry && typeof entry === 'object' ? entry : {}) as Record<string, unknown>;
+      const rawBrands = Array.isArray(row.brands_tagged) ? row.brands_tagged : [];
+      const prescriptions = normalizePrescriptionEntries(row.prescriptions);
+      return {
+        visit_id: cleanString(row.visit_id) || `rx-visit-${idx + 1}`,
+        visit_date: cleanString(row.visit_date),
+        mpo_id: toNumber(row.mpo_id, 0),
+        mpo_name: cleanString(row.mpo_name) || 'Unknown MPO',
+        employee_code: cleanString(row.employee_code),
+        territory_name: cleanNullableString(row.territory_name),
+        doctor_id: toNumber(row.doctor_id, 0),
+        doctor_name: cleanString(row.doctor_name) || 'Doctor',
+        degree: cleanNullableString(row.degree),
+        specialty: cleanNullableString(row.specialty),
+        is_qualified: Boolean(row.is_qualified),
+        chamber_name: cleanNullableString(row.chamber_name),
+        rx_count: toNumber(row.rx_count, prescriptions.length),
+        brands_tagged: rawBrands.map((b) => {
+          const bObj = (b && typeof b === 'object' ? b : {}) as Record<string, unknown>;
+          return {
+            product_id: toNullableNumber(bObj.product_id),
+            brand_name: cleanString(bObj.brand_name) || 'Brand',
+            count: toNumber(bObj.count, 1),
+          };
+        }),
+        prescriptions,
+      };
+    });
+
+    return {
+      summary: {
+        total_rx_calls: toNumber(rawSummary.total_rx_calls, items.length),
+        total_rx_photos: toNumber(rawSummary.total_rx_photos, 0),
+        unique_doctors: toNumber(rawSummary.unique_doctors, 0),
+        unique_brands: toNumber(rawSummary.unique_brands, 0),
+      },
+      items,
+    };
+  },
+
+  async getMpoCallSummary(params: {
+    from_date?: string;
+    to_date?: string;
+    search?: string;
+  } = {}): Promise<MpoCallSummaryResponse> {
+    const qs = buildQueryString({
+      from_date: params.from_date || undefined,
+      to_date: params.to_date || undefined,
+      search: params.search?.trim() || undefined,
+    });
+    const response = await apiRequest<unknown>(`/api/v1/reports/mpo-call-summary${qs}`, {
+      method: 'GET',
+      requiresAuth: true,
+      cache: 'no-store',
+    });
+    const source = (response && typeof response === 'object' ? response : {}) as Record<string, unknown>;
+    const rawTotals = (source.totals && typeof source.totals === 'object' ? source.totals : {}) as Record<string, unknown>;
+    const rawItems = Array.isArray(source.items) ? source.items : [];
+
+    const items: MpoCallSummaryItem[] = rawItems.map((entry, idx) => {
+      const row = (entry && typeof entry === 'object' ? entry : {}) as Record<string, unknown>;
+      return {
+        mpo_id: toNumber(row.mpo_id, idx + 1),
+        employee_code: cleanString(row.employee_code),
+        mpo_name: cleanString(row.mpo_name) || 'MPO',
+        territory_code: cleanString(row.territory_code),
+        territory_name: cleanNullableString(row.territory_name),
+        total_calls: toNumber(row.total_calls, 0),
+        total_rx: toNumber(row.total_rx, 0),
+        qualified_calls: toNumber(row.qualified_calls, 0),
+        non_qualified_calls: toNumber(row.non_qualified_calls, 0),
+        qualified_rx: toNumber(row.qualified_rx, 0),
+        non_qualified_rx: toNumber(row.non_qualified_rx, 0),
+      };
+    });
+
+    return {
+      totals: {
+        total_mpos: toNumber(rawTotals.total_mpos, items.length),
+        total_calls: toNumber(rawTotals.total_calls, 0),
+        total_rx: toNumber(rawTotals.total_rx, 0),
+        qualified_calls: toNumber(rawTotals.qualified_calls, 0),
+        non_qualified_calls: toNumber(rawTotals.non_qualified_calls, 0),
+        qualified_rx: toNumber(rawTotals.qualified_rx, 0),
+        non_qualified_rx: toNumber(rawTotals.non_qualified_rx, 0),
+      },
+      items,
+    };
+  },
+
+  async getMpoCallDetails(params: {
+    mpo_id?: number;
+    from_date?: string;
+    to_date?: string;
+    qualified?: QualifiedFilter;
+    search?: string;
+  } = {}): Promise<MpoCallDetailsResponse> {
+    const qs = buildQueryString({
+      mpo_id: params.mpo_id,
+      from_date: params.from_date || undefined,
+      to_date: params.to_date || undefined,
+      qualified: params.qualified && params.qualified !== 'ALL' ? params.qualified : undefined,
+      search: params.search?.trim() || undefined,
+    });
+    const response = await apiRequest<unknown>(`/api/v1/reports/mpo-call-details${qs}`, {
+      method: 'GET',
+      requiresAuth: true,
+      cache: 'no-store',
+    });
+    const source = (response && typeof response === 'object' ? response : {}) as Record<string, unknown>;
+    const rawSummary = (source.summary && typeof source.summary === 'object' ? source.summary : {}) as Record<string, unknown>;
+    const rawItems = Array.isArray(source.items) ? source.items : [];
+
+    const items: MpoCallDetailItem[] = rawItems.map((entry, idx) => {
+      const row = (entry && typeof entry === 'object' ? entry : {}) as Record<string, unknown>;
+      const prescriptions = normalizePrescriptionEntries(row.prescriptions);
+      return {
+        visit_id: cleanString(row.visit_id) || `detail-${idx + 1}`,
+        visit_date: cleanString(row.visit_date),
+        check_in_time: cleanNullableString(row.check_in_time),
+        visit_shift: cleanNullableString(row.visit_shift),
+        mpo_id: toNumber(row.mpo_id, 0),
+        mpo_name: cleanString(row.mpo_name) || 'MPO',
+        employee_code: cleanString(row.employee_code),
+        territory_code: cleanString(row.territory_code),
+        territory_name: cleanNullableString(row.territory_name),
+        doctor_id: toNumber(row.doctor_id, 0),
+        doctor_name: cleanString(row.doctor_name) || 'Doctor',
+        degree: cleanNullableString(row.degree),
+        specialty: cleanNullableString(row.specialty),
+        designation: cleanNullableString(row.designation),
+        is_qualified: Boolean(row.is_qualified),
+        chamber_name: cleanNullableString(row.chamber_name),
+        chamber_address: cleanNullableString(row.chamber_address),
+        location_text: cleanNullableString(row.location_text),
+        check_in_lat: toNullableNumber(row.check_in_lat),
+        check_in_lng: toNullableNumber(row.check_in_lng),
+        distance_meters: toNullableNumber(row.distance_meters),
+        work_with: Array.isArray(row.work_with)
+          ? row.work_with.map((w) => String(w || '').trim()).filter(Boolean)
+          : [],
+        rx_count: toNumber(row.rx_count, prescriptions.length),
+        prescriptions,
+      };
+    });
+
+    return {
+      summary: {
+        total_calls: toNumber(rawSummary.total_calls, items.length),
+        total_rx: toNumber(rawSummary.total_rx, 0),
+        unique_doctors: toNumber(rawSummary.unique_doctors, 0),
+        qualified_calls: toNumber(rawSummary.qualified_calls, 0),
+        non_qualified_calls: toNumber(rawSummary.non_qualified_calls, 0),
+        qualified_rx: toNumber(rawSummary.qualified_rx, 0),
+        non_qualified_rx: toNumber(rawSummary.non_qualified_rx, 0),
+      },
+      items,
+    };
+  },
+
+  async getBrandCallSummary(params: {
+    from_date?: string;
+    to_date?: string;
+    mpo_id?: number;
+    search?: string;
+    include_zero?: boolean;
+  } = {}): Promise<BrandCallSummaryResponse> {
+    const qs = buildQueryString({
+      from_date: params.from_date || undefined,
+      to_date: params.to_date || undefined,
+      mpo_id: params.mpo_id,
+      search: params.search?.trim() || undefined,
+      include_zero: params.include_zero ? 'true' : undefined,
+    });
+    const response = await apiRequest<unknown>(`/api/v1/reports/brand-call-summary${qs}`, {
+      method: 'GET',
+      requiresAuth: true,
+      cache: 'no-store',
+    });
+    const source = (response && typeof response === 'object' ? response : {}) as Record<string, unknown>;
+    const rawTotals = (source.totals && typeof source.totals === 'object' ? source.totals : {}) as Record<string, unknown>;
+    const rawItems = Array.isArray(source.items) ? source.items : [];
+
+    const items: BrandCallSummaryItem[] = rawItems.map((entry, idx) => {
+      const row = (entry && typeof entry === 'object' ? entry : {}) as Record<string, unknown>;
+      return {
+        product_id: toNumber(row.product_id, idx + 1),
+        sap_material_code: cleanString(row.sap_material_code),
+        brand_name: cleanString(row.brand_name) || 'Brand',
+        strength_dosage: cleanString(row.strength_dosage),
+        generic_name: cleanString(row.generic_name),
+        total_calls: toNumber(row.total_calls, 0),
+        unique_doctors: toNumber(row.unique_doctors, 0),
+        total_rx: toNumber(row.total_rx, 0),
+        qualified_calls: toNumber(row.qualified_calls, 0),
+        non_qualified_calls: toNumber(row.non_qualified_calls, 0),
+        qualified_rx: toNumber(row.qualified_rx, 0),
+        non_qualified_rx: toNumber(row.non_qualified_rx, 0),
+      };
+    });
+
+    return {
+      totals: {
+        total_brands_active: toNumber(rawTotals.total_brands_active, items.length),
+        total_calls: toNumber(rawTotals.total_calls, 0),
+        total_rx: toNumber(rawTotals.total_rx, 0),
+        unique_doctors: toNumber(rawTotals.unique_doctors, 0),
+      },
+      items,
+    };
+  },
+
+  async getBrandCallDetails(params: {
+    product_id?: number;
+    from_date?: string;
+    to_date?: string;
+    mpo_id?: number;
+    qualified?: QualifiedFilter;
+    search?: string;
+  } = {}): Promise<BrandCallDetailsResponse> {
+    const qs = buildQueryString({
+      product_id: params.product_id,
+      from_date: params.from_date || undefined,
+      to_date: params.to_date || undefined,
+      mpo_id: params.mpo_id,
+      qualified: params.qualified && params.qualified !== 'ALL' ? params.qualified : undefined,
+      search: params.search?.trim() || undefined,
+    });
+    const response = await apiRequest<unknown>(`/api/v1/reports/brand-call-details${qs}`, {
+      method: 'GET',
+      requiresAuth: true,
+      cache: 'no-store',
+    });
+    const source = (response && typeof response === 'object' ? response : {}) as Record<string, unknown>;
+    const rawSummary = (source.summary && typeof source.summary === 'object' ? source.summary : {}) as Record<string, unknown>;
+    const rawItems = Array.isArray(source.items) ? source.items : [];
+
+    const items: BrandCallDetailItem[] = rawItems.map((entry, idx) => {
+      const row = (entry && typeof entry === 'object' ? entry : {}) as Record<string, unknown>;
+      const prescriptions = normalizePrescriptionEntries(row.prescriptions);
+      const rawSource = cleanString(row.source).toUpperCase();
+      const sourceKind: BrandCallDetailItem['source'] =
+        rawSource === 'BOTH'
+          ? 'BOTH'
+          : rawSource === 'DETAILED_IN_CALL'
+            ? 'DETAILED_IN_CALL'
+            : 'TAGGED_IN_RX';
+
+      return {
+        visit_date: cleanString(row.visit_date),
+        call_time: cleanNullableString(row.call_time),
+        visit_id: cleanString(row.visit_id) || `brand-detail-${idx + 1}`,
+        product_id: toNumber(row.product_id, 0),
+        brand_name: cleanString(row.brand_name) || 'Brand',
+        doctor_id: toNumber(row.doctor_id, 0),
+        doctor_name: cleanString(row.doctor_name) || 'Doctor',
+        degree: cleanNullableString(row.degree),
+        specialty: cleanNullableString(row.specialty),
+        designation: cleanNullableString(row.designation),
+        is_qualified: Boolean(row.is_qualified),
+        chamber_name: cleanNullableString(row.chamber_name),
+        chamber_address: cleanNullableString(row.chamber_address),
+        mpo_id: toNumber(row.mpo_id, 0),
+        mpo_name: cleanString(row.mpo_name) || 'MPO',
+        territory_name: cleanNullableString(row.territory_name),
+        source: sourceKind,
+        rx_count: toNumber(row.rx_count, prescriptions.length),
+        prescriptions,
+      };
+    });
+
+    return {
+      summary: {
+        total_calls: toNumber(rawSummary.total_calls, 0),
+        unique_doctors: toNumber(rawSummary.unique_doctors, 0),
+        total_rx: toNumber(rawSummary.total_rx, 0),
+        qualified_calls: toNumber(rawSummary.qualified_calls, 0),
+        non_qualified_calls: toNumber(rawSummary.non_qualified_calls, 0),
+      },
+      items,
+    };
   },
 };
 
