@@ -191,7 +191,7 @@ export default function LoginPage() {
         <div className="mt-4 rounded-xl border border-slate-200 bg-white px-5 py-4 text-center shadow-sm">
           <p className="inline-flex items-center justify-center gap-1.5 text-xs font-medium text-slate-600">
             <Smartphone className="h-3.5 w-3.5 text-slate-500" />
-            <span>Field MPO? Use the PharmaDCR Android App</span>
+            <span>PharmaDCR Android App</span>
           </p>
           <div className="mt-3 flex flex-col items-center gap-2">
             <a
