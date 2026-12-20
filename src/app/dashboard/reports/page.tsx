@@ -343,8 +343,8 @@ export default function ReportsPage() {
           'Territory Name',
           'Total Calls',
           'Total Rx',
-          'Qualified Calls',
-          'Non-Qualified Calls',
+          'Qualified Doctor Calls',
+          'Non-Qualified Doctor Calls',
           'Qualified Rx',
           'Non-Qualified Rx',
         ],
@@ -410,8 +410,8 @@ export default function ReportsPage() {
           'Total Calls',
           'Unique Doctors',
           'Total Rx',
-          'Qualified Calls',
-          'Non-Qualified Calls',
+          'Qualified Doctor Calls',
+          'Non-Qualified Doctor Calls',
           'Qualified Rx',
           'Non-Qualified Rx',
         ],
@@ -653,7 +653,7 @@ export default function ReportsPage() {
             </div>
             <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                Qualified Calls
+                Qualified Doctor Calls
               </p>
               <p className="mt-1 text-xl font-bold text-blue-700 tabular-nums">
                 {mpoSummaryTotals.qualified_calls}
@@ -664,7 +664,7 @@ export default function ReportsPage() {
             </div>
             <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                Non-Qualified Calls
+                Non-Qualified Doctor Calls
               </p>
               <p className="mt-1 text-xl font-bold text-slate-700 tabular-nums">
                 {mpoSummaryTotals.non_qualified_calls}
@@ -782,7 +782,7 @@ export default function ReportsPage() {
             </div>
             <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                Qualified Calls
+                Qualified Doctor Calls
               </p>
               <p className="mt-1 text-xl font-bold text-blue-700 tabular-nums">
                 {brandDetailSummary.qualified_calls}
@@ -790,7 +790,7 @@ export default function ReportsPage() {
             </div>
             <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                Non-Qualified Calls
+                Non-Qualified Doctor Calls
               </p>
               <p className="mt-1 text-xl font-bold text-slate-700 tabular-nums">
                 {brandDetailSummary.non_qualified_calls}
